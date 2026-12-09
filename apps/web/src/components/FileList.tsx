@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'preact/hooks';
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 import type { FileEntry } from '../types';
 import { decryptToBlob, WARN_ABOVE_BYTES, DecryptionError } from '../lib/decryptStream';
 
@@ -76,58 +76,58 @@ export function FileList({ files, encrypted = false, downloadKey = null }: Props
   );
 
   if (files.length === 0) {
-    return <p className={stylex(styles.empty)}>No files yet — drop one above.</p>;
+    return <p {...stylex.props(styles.empty)}>No files yet — drop one above.</p>;
   }
 
   return (
-    <ul className={stylex(styles.list)}>
+    <ul {...stylex.props(styles.list)}>
       {files.map((f, i) => {
         const mine = progress.phase !== 'idle' && progress.id === f.id ? progress : null;
         const working = mine?.phase === 'working';
         return (
-          <li key={f.id} className={stylex(styles.row, i === files.length - 1 && styles.rowLast)}>
-            <div className={stylex(styles.cell)}>
+          <li key={f.id} {...stylex.props(styles.row, i === files.length - 1 && styles.rowLast)}>
+            <div {...stylex.props(styles.cell)}>
               {encrypted ? (
                 <button
                   type="button"
                   onClick={() => onDownload(f)}
                   disabled={working}
                   aria-busy={working ? 'true' : 'false'}
-                  className={stylex(styles.link, styles.buttonReset)}
+                  {...stylex.props(styles.link, styles.buttonReset)}
                 >
-                  <span className={stylex(styles.linkName)}>{f.name}</span>
-                  <span className={stylex(styles.linkHint)}>
+                  <span {...stylex.props(styles.linkName)}>{f.name}</span>
+                  <span {...stylex.props(styles.linkHint)}>
                     {working
                       ? `decrypting… ${formatBytes(mine.done)} of ${formatBytes(f.size)}`
                       : 'tap to decrypt and save'}
                   </span>
                 </button>
               ) : (
-                <a href={`/api/download/${f.id}`} download={f.name} className={stylex(styles.link)}>
-                  <span className={stylex(styles.linkName)}>{f.name}</span>
-                  <span className={stylex(styles.linkHint)}>tap to download</span>
+                <a href={`/api/download/${f.id}`} download={f.name} {...stylex.props(styles.link)}>
+                  <span {...stylex.props(styles.linkName)}>{f.name}</span>
+                  <span {...stylex.props(styles.linkHint)}>tap to download</span>
                 </a>
               )}
               {mine?.phase === 'confirm' && (
-                <p className={stylex(styles.notice)}>
+                <p {...stylex.props(styles.notice)}>
                   This file has to be decrypted in memory before it can be saved, and at{' '}
                   {formatBytes(f.size)} it may be more than this browser will hold.{' '}
                   <button
                     type="button"
                     onClick={() => void start(f)}
-                    className={stylex(styles.inlineButton)}
+                    {...stylex.props(styles.inlineButton)}
                   >
                     Try anyway
                   </button>
                 </p>
               )}
               {mine?.phase === 'error' && (
-                <p className={stylex(styles.error)} role="alert">
+                <p {...stylex.props(styles.error)} role="alert">
                   {mine.message}
                 </p>
               )}
             </div>
-            <span className={stylex(styles.size)}>{formatBytes(f.size)}</span>
+            <span {...stylex.props(styles.size)}>{formatBytes(f.size)}</span>
           </li>
         );
       })}

@@ -1,4 +1,4 @@
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 import { Stamp } from './Stamp';
 
 /**
@@ -8,32 +8,32 @@ import { Stamp } from './Stamp';
  */
 export function Hero() {
   return (
-    <header className={stylex(styles.header)}>
-      <div className={stylex(styles.copy)}>
-        <h1 className={stylex(styles.title)}>send a file across the room&mdash;</h1>
-        <p className={stylex(styles.subtitle)}>
+    <header {...stylex.props(styles.header)}>
+      <div {...stylex.props(styles.copy)}>
+        <h1 {...stylex.props(styles.title)}>send a file across the room&mdash;</h1>
+        <p {...stylex.props(styles.subtitle)}>
           A local file-sharing CLI and web dashboard. Drop a file on one device, scan the QR on the
           other. No cloud, no signup, nothing leaves your network.
         </p>
       </div>
 
-      <div className={stylex(styles.cardWrap)} aria-hidden="true">
-        <div className={stylex(styles.card)}>
-          <div className={stylex(styles.cardTop)}>
+      <div {...stylex.props(styles.cardWrap)} aria-hidden="true">
+        <div {...stylex.props(styles.card)}>
+          <div {...stylex.props(styles.cardTop)}>
             <Postmark />
-            <div className={stylex(styles.stampSlot)}>
+            <div {...stylex.props(styles.stampSlot)}>
               <Stamp size={54} hole="#FFFCF5" title="" />
             </div>
           </div>
-          <div className={stylex(styles.message)}>
-            <span className={stylex(styles.rule, styles.ruleA)} />
-            <span className={stylex(styles.rule, styles.ruleB)} />
-            <span className={stylex(styles.rule, styles.ruleC)} />
+          <div {...stylex.props(styles.message)}>
+            <span {...stylex.props(styles.rule, styles.ruleA)} />
+            <span {...stylex.props(styles.rule, styles.ruleB)} />
+            <span {...stylex.props(styles.rule, styles.ruleC)} />
           </div>
-          <div className={stylex(styles.address)}>
-            <span className={stylex(styles.addrRule, styles.addrA)} />
-            <span className={stylex(styles.addrRule, styles.addrB)} />
-            <span className={stylex(styles.addrRule, styles.addrC)} />
+          <div {...stylex.props(styles.address)}>
+            <span {...stylex.props(styles.addrRule, styles.addrA)} />
+            <span {...stylex.props(styles.addrRule, styles.addrB)} />
+            <span {...stylex.props(styles.addrRule, styles.addrC)} />
           </div>
         </div>
       </div>
@@ -44,7 +44,7 @@ export function Hero() {
 /** A cancellation mark: the ring plus the wavy bars that run off its right edge. */
 function Postmark() {
   return (
-    <svg viewBox="0 0 200 120" className={stylex(styles.postmark)} aria-hidden="true">
+    <svg viewBox="0 0 200 120" {...stylex.props(styles.postmark)} aria-hidden="true">
       <g fill="none" stroke="#A8332A" strokeWidth="3" strokeLinecap="round" opacity="0.55">
         <circle cx="56" cy="60" r="40" />
         <circle cx="56" cy="60" r="27" strokeWidth="1.5" />

@@ -1,4 +1,4 @@
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 import { Hero } from './components/Hero';
 import { Features } from './components/Features';
 import { ComparisonTable } from './components/ComparisonTable';
@@ -8,9 +8,9 @@ import { Footer } from './components/Footer';
 
 export function App() {
   return (
-    <div className={stylex(styles.shell)}>
+    <div {...stylex.props(styles.shell)}>
       <Hero />
-      <main className={stylex(styles.main)}>
+      <main {...stylex.props(styles.main)}>
         <Features />
         <ComparisonTable />
         <Terminal />

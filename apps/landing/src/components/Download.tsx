@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 import { detectOs, type OsId } from '../lib/detectOs';
 import { fetchLatestRelease, type Release, type ReleaseAsset } from '../lib/fetchRelease';
 
@@ -53,23 +53,18 @@ export function Download() {
   };
 
   return (
-    <section className={stylex(styles.section)} aria-labelledby="download-heading">
-      <h2 id="download-heading" className={stylex(styles.heading)}>
+    <section {...stylex.props(styles.section)} aria-labelledby="download-heading">
+      <h2 id="download-heading" {...stylex.props(styles.heading)}>
         Get it
       </h2>
       {status === 'loading' && (
-        <p className={stylex(styles.help)}>Checking for the latest release…</p>
+        <p {...stylex.props(styles.help)}>Checking for the latest release…</p>
       )}
       {(status === 'empty' || status === 'error') && (
-        <div className={stylex(styles.comingSoon)}>
-          <p className={stylex(styles.comingSoonText)}>
+        <div {...stylex.props(styles.comingSoon)}>
+          <p {...stylex.props(styles.comingSoonText)}>
             Coming soon — see{' '}
-            <a
-              className={stylex(styles.link)}
-              href={RELEASES_PAGE}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a {...stylex.props(styles.link)} href={RELEASES_PAGE} target="_blank" rel="noreferrer">
               GitHub releases
             </a>{' '}
             for builds.
@@ -77,14 +72,14 @@ export function Download() {
         </div>
       )}
       {status === 'ready' && release && (
-        <div className={stylex(styles.buttons)}>
+        <div {...stylex.props(styles.buttons)}>
           {(['mac', 'win', 'linux'] as const).map((id) => {
             const asset = byOs[id];
             const active = id === os;
             return (
               <a
                 key={id}
-                className={stylex(
+                {...stylex.props(
                   styles.button,
                   active && styles.buttonActive,
                   !asset && styles.buttonDisabled,
@@ -99,8 +94,8 @@ export function Download() {
                 }
                 aria-disabled={!asset}
               >
-                <span className={stylex(styles.osLabel)}>{OS_LABEL[id]}</span>
-                <span className={stylex(styles.sizeLabel)}>
+                <span {...stylex.props(styles.osLabel)}>{OS_LABEL[id]}</span>
+                <span {...stylex.props(styles.sizeLabel)}>
                   {asset ? `${asset.name} · ${formatSize(asset.size)}` : 'not in this release'}
                 </span>
               </a>

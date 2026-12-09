@@ -1,13 +1,13 @@
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 
 const GITHUB_URL = 'https://github.com/hectortav/postcard';
 
 export function Footer() {
   return (
-    <footer className={stylex(styles.footer)}>
-      <span className={stylex(styles.text)}>postcard, by air</span>
-      <span className={stylex(styles.spacer)} />
-      <a className={stylex(styles.link)} href={GITHUB_URL} target="_blank" rel="noreferrer">
+    <footer {...stylex.props(styles.footer)}>
+      <span {...stylex.props(styles.text)}>postcard, by air</span>
+      <span {...stylex.props(styles.spacer)} />
+      <a {...stylex.props(styles.link)} href={GITHUB_URL} target="_blank" rel="noreferrer">
         github
       </a>
     </footer>

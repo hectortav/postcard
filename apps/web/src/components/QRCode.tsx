@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'preact/hooks';
 // (see node_modules/qrcode/lib/browser.js).
 // @ts-expect-error -- untyped npm module
 import QR from 'qrcode';
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 import { tokens } from '../tokens.stylex';
 
 type Props = { mode: 'lan'; url: string } | { mode: 'hotspot'; ssid: string; password: string };
@@ -35,13 +35,13 @@ export function QRCode(props: Props) {
       : 'Open the camera app and point it at the square.';
 
   return (
-    <div className={stylex(styles.wrap)}>
-      <p className={stylex(styles.heading)}>{heading}</p>
-      <div className={stylex(styles.card)}>
-        <div ref={ref} className={stylex(styles.qr)} />
+    <div {...stylex.props(styles.wrap)}>
+      <p {...stylex.props(styles.heading)}>{heading}</p>
+      <div {...stylex.props(styles.card)}>
+        <div ref={ref} {...stylex.props(styles.qr)} />
       </div>
-      <p className={stylex(styles.sub)}>{sub}</p>
-      <p className={stylex(styles.text)}>{text}</p>
+      <p {...stylex.props(styles.sub)}>{sub}</p>
+      <p {...stylex.props(styles.text)}>{text}</p>
     </div>
   );
 }

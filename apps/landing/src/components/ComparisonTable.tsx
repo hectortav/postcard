@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 
 type Cell = string;
 
@@ -75,42 +75,42 @@ export function ComparisonTable() {
 
   return (
     <section
-      className={stylex(styles.section)}
+      {...stylex.props(styles.section)}
       aria-labelledby="comparison-heading"
       data-layout={layout}
     >
-      <h2 id="comparison-heading" className={stylex(styles.heading)}>
+      <h2 id="comparison-heading" {...stylex.props(styles.heading)}>
         How it compares
       </h2>
       {layout === 'grid' ? (
-        <div className={stylex(styles.grid)} role="table" aria-label="postcard vs competitors">
-          <div className={stylex(styles.headerRow)} role="row">
+        <div {...stylex.props(styles.grid)} role="table" aria-label="postcard vs competitors">
+          <div {...stylex.props(styles.headerRow)} role="row">
             <div
-              className={stylex(styles.headerCell, styles.headerCorner)}
+              {...stylex.props(styles.headerCell, styles.headerCorner)}
               role="columnheader"
               aria-hidden="true"
             />
             {COLUMNS.map((col) => (
               <div
                 key={col.name}
-                className={stylex(styles.headerCell)}
+                {...stylex.props(styles.headerCell)}
                 role="columnheader"
                 style={col.emphasis ? { borderTop: '1px solid #A8332A' } : undefined}
               >
-                {col.emphasis && <span className={stylex(styles.youAreHere)}>← you are here</span>}
-                <span className={stylex(styles.headerPill)}>{col.name}</span>
+                {col.emphasis && <span {...stylex.props(styles.youAreHere)}>← you are here</span>}
+                <span {...stylex.props(styles.headerPill)}>{col.name}</span>
               </div>
             ))}
           </div>
           {ROWS.map((row) => (
-            <div key={row.label} className={stylex(styles.row)} role="row">
-              <div className={stylex(styles.rowLabel)} role="rowheader">
+            <div key={row.label} {...stylex.props(styles.row)} role="row">
+              <div {...stylex.props(styles.rowLabel)} role="rowheader">
                 {row.label}
               </div>
               {row.values.map((value, idx) => (
                 <div
                   key={idx}
-                  className={stylex(styles.cell)}
+                  {...stylex.props(styles.cell)}
                   role="cell"
                   style={COLUMNS[idx]?.emphasis ? { borderTop: '1px solid #A8332A' } : undefined}
                 >
@@ -121,19 +121,19 @@ export function ComparisonTable() {
           ))}
         </div>
       ) : (
-        <ul className={stylex(styles.stack)}>
+        <ul {...stylex.props(styles.stack)}>
           {ROWS.map((row) => (
-            <li key={row.label} className={stylex(styles.stackCard)}>
-              <div className={stylex(styles.stackLabel)}>{row.label}</div>
-              <dl className={stylex(styles.stackList)}>
+            <li key={row.label} {...stylex.props(styles.stackCard)}>
+              <div {...stylex.props(styles.stackLabel)}>{row.label}</div>
+              <dl {...stylex.props(styles.stackList)}>
                 {row.values.map((value, idx) => (
                   <div
                     key={idx}
-                    className={stylex(styles.stackItem)}
+                    {...stylex.props(styles.stackItem)}
                     style={COLUMNS[idx]?.emphasis ? { borderTop: '1px solid #A8332A' } : undefined}
                   >
-                    <dt className={stylex(styles.stackTerm)}>{COLUMNS[idx]?.name}</dt>
-                    <dd className={stylex(styles.stackValue)}>{value}</dd>
+                    <dt {...stylex.props(styles.stackTerm)}>{COLUMNS[idx]?.name}</dt>
+                    <dd {...stylex.props(styles.stackValue)}>{value}</dd>
                   </div>
                 ))}
               </dl>

@@ -1,4 +1,4 @@
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 
 /**
  * Static terminal-style code block. Communicates "this is a CLI" without
@@ -8,21 +8,21 @@ import stylex from '@stylexjs/stylex';
  */
 export function Terminal() {
   return (
-    <section className={stylex(styles.section)} aria-labelledby="terminal-heading">
-      <h2 id="terminal-heading" className={stylex(styles.heading)}>
+    <section {...stylex.props(styles.section)} aria-labelledby="terminal-heading">
+      <h2 id="terminal-heading" {...stylex.props(styles.heading)}>
         Try it
       </h2>
-      <pre className={stylex(styles.block)} aria-label="Terminal session">
+      <pre {...stylex.props(styles.block)} aria-label="Terminal session">
         <code>
-          <span className={stylex(styles.prompt)}>$</span>{' '}
-          <span className={stylex(styles.cmd)}>postcard --path ~/Desktop</span>
+          <span {...stylex.props(styles.prompt)}>$</span>{' '}
+          <span {...stylex.props(styles.cmd)}>postcard --path ~/Desktop</span>
           {'\n'}
-          <span className={stylex(styles.out)}>BIND http://192.168.1.10:8080/</span>
+          <span {...stylex.props(styles.out)}>BIND http://192.168.1.10:8080/</span>
           {'\n'}
-          <span className={stylex(styles.out)}>scan the qr to open on another device ▣</span>
+          <span {...stylex.props(styles.out)}>scan the qr to open on another device ▣</span>
         </code>
       </pre>
-      <p className={stylex(styles.note)}>
+      <p {...stylex.props(styles.note)}>
         <code>postcard</code> is on your path once you install it below. Running from a clone
         instead? <code>java -jar postcard-cli-server-0.1.0-all.jar --path ~/Desktop</code>.
       </p>

@@ -1,5 +1,5 @@
 import { Component, type ComponentChildren } from 'preact';
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 
 type Props = { children: ComponentChildren };
 type State = { error: Error | null };
@@ -23,14 +23,14 @@ export class ErrorBoundary extends Component<Props, State> {
     const { error } = this.state;
     if (!error) return this.props.children;
     return (
-      <div className={stylex(styles.wrap)} role="alert">
-        <h1 className={stylex(styles.title)}>postcard hit a problem.</h1>
-        <p className={stylex(styles.body)}>
+      <div {...stylex.props(styles.wrap)} role="alert">
+        <h1 {...stylex.props(styles.title)}>postcard hit a problem.</h1>
+        <p {...stylex.props(styles.body)}>
           The dashboard could not draw itself, but the server is very likely still running. Reload
           the page, or open this address on another device:
         </p>
-        <p className={stylex(styles.url)}>{typeof location === 'undefined' ? '' : location.host}</p>
-        <p className={stylex(styles.detail)}>{error.message}</p>
+        <p {...stylex.props(styles.url)}>{typeof location === 'undefined' ? '' : location.host}</p>
+        <p {...stylex.props(styles.detail)}>{error.message}</p>
       </div>
     );
   }

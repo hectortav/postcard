@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'preact/hooks';
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 import { Stamp } from './Stamp';
 
 // The shake animation is a single, component-local keyframe rule. The
@@ -202,26 +202,26 @@ export function PinLockScreen({ pinLength, onVerified, verify }: Props) {
   return (
     <div
       ref={shellRef}
-      className={stylex(styles.shell)}
+      {...stylex.props(styles.shell)}
       role="dialog"
       aria-modal="true"
       aria-labelledby="pin-heading"
     >
-      <div className={stylex(styles.watermark)} aria-hidden="true">
+      <div {...stylex.props(styles.watermark)} aria-hidden="true">
         <Stamp size={440} hole="#E3D9C4" title="" />
       </div>
       <style dangerouslySetInnerHTML={{ __html: SHAKE_CSS }} />
       <div
-        className={stylex(styles.card, shake > 0 && styles.cardShake)}
+        {...stylex.props(styles.card, shake > 0 && styles.cardShake)}
         key={shake}
         data-shake={shake}
       >
-        <div className={stylex(styles.stripe)} aria-hidden="true" />
-        <h2 id="pin-heading" className={stylex(styles.heading)}>
+        <div {...stylex.props(styles.stripe)} aria-hidden="true" />
+        <h2 id="pin-heading" {...stylex.props(styles.heading)}>
           Enter the {pinLength}-digit PIN shown on the other device
         </h2>
-        <p className={stylex(styles.sub)}>Shown once on the host&apos;s terminal</p>
-        <div className={stylex(styles.boxes)}>
+        <p {...stylex.props(styles.sub)}>Shown once on the host&apos;s terminal</p>
+        <div {...stylex.props(styles.boxes)}>
           {digits.map((d, i) => (
             <input
               key={i}
@@ -236,7 +236,7 @@ export function PinLockScreen({ pinLength, onVerified, verify }: Props) {
               disabled={locked || busy}
               aria-label={`Digit ${i + 1} of ${pinLength}`}
               data-testid={`pin-box-${i}`}
-              className={stylex(styles.box, locked && styles.boxDisabled, busy && styles.boxBusy)}
+              {...stylex.props(styles.box, locked && styles.boxDisabled, busy && styles.boxBusy)}
               onInput={(e) => onInput(i, e)}
               onKeyDown={(e) => onKeyDown(i, e)}
               onPaste={(e) => {
@@ -249,7 +249,7 @@ export function PinLockScreen({ pinLength, onVerified, verify }: Props) {
           ))}
         </div>
         {error && (
-          <p className={stylex(styles.error, locked && styles.errorLockout)} role="alert">
+          <p {...stylex.props(styles.error, locked && styles.errorLockout)} role="alert">
             {locked ? `Locked. ${formatMs(lockoutMs)} remaining.` : error}
           </p>
         )}

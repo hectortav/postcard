@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 import { useWebSocket } from './hooks/useWebSocket';
 import { useWakeLock } from './hooks/useWakeLock';
 import { DropZone } from './components/DropZone';
@@ -183,7 +183,7 @@ export function App() {
   }, []);
 
   return (
-    <div className={stylex(styles.shell)} data-mode={mode}>
+    <div {...stylex.props(styles.shell)} data-mode={mode}>
       {session.pinRequired && !pinUnlocked ? (
         <PinLockScreen
           pinLength={session.pinLength}
@@ -191,18 +191,18 @@ export function App() {
           onVerified={handlePinVerified}
         />
       ) : (
-        <div className={stylex(styles.card)}>
+        <div {...stylex.props(styles.card)}>
           {(status !== 'open' || loadFailed) && (
-            <output className={stylex(styles.connection)}>
+            <output {...stylex.props(styles.connection)}>
               {status === 'connecting'
                 ? 'Reconnecting to postcard…'
                 : 'Not connected. New files will not appear until postcard is reachable again.'}
             </output>
           )}
-          <header className={stylex(styles.masthead)}>
-            <div className={stylex(styles.mastheadText)}>
-              <h1 className={stylex(styles.title)}>postcard.</h1>
-              <p className={stylex(styles.subtitle)}>
+          <header {...stylex.props(styles.masthead)}>
+            <div {...stylex.props(styles.mastheadText)}>
+              <h1 {...stylex.props(styles.title)}>postcard.</h1>
+              <p {...stylex.props(styles.subtitle)}>
                 a one-shot way to move a file between two devices on the same wifi
               </p>
             </div>
@@ -210,7 +210,7 @@ export function App() {
           </header>
           {/* A div, not a nav: a tablist is a widget, and a landmark that is really a
               widget announces itself twice and wrongly. */}
-          <div className={stylex(styles.tabs)} role="tablist" aria-label="Dashboard sections">
+          <div {...stylex.props(styles.tabs)} role="tablist" aria-label="Dashboard sections">
             {TABS.map((t) => (
               <div
                 key={t}
@@ -222,7 +222,7 @@ export function App() {
                 tabIndex={tab === t ? 0 : -1}
                 aria-selected={tab === t}
                 aria-controls={`panel-${t}`}
-                className={stylex(styles.tab, tab === t && styles.tabActive)}
+                {...stylex.props(styles.tab, tab === t && styles.tabActive)}
                 onClick={() => setTab(t)}
                 onKeyDown={(e) => onTabKeyDown(e, t)}
               >
@@ -231,7 +231,7 @@ export function App() {
             ))}
           </div>
           <main
-            className={stylex(styles.main)}
+            {...stylex.props(styles.main)}
             id={`panel-${tab}`}
             role="tabpanel"
             aria-labelledby={`tab-${tab}`}
@@ -256,7 +256,7 @@ export function App() {
                   }}
                 />
                 {clipboardWarning && (
-                  <p className={stylex(styles.clipboardWarning)} role="alert">
+                  <p {...stylex.props(styles.clipboardWarning)} role="alert">
                     Not sent — postcard is not reachable. This text is only on this device.
                   </p>
                 )}
@@ -269,11 +269,11 @@ export function App() {
                 <QRCode mode="lan" url={href} />
               ))}
           </main>
-          <footer className={stylex(styles.footer)}>
-            <span className={stylex(styles.mode)}>{mode === 'hotspot' ? 'Hotspot' : 'LAN'}</span>
-            <span className={stylex(styles.bind)}>{location.host}</span>
-            <span className={stylex(styles.spacer)} />
-            <span className={stylex(styles.signoff)}>by air</span>
+          <footer {...stylex.props(styles.footer)}>
+            <span {...stylex.props(styles.mode)}>{mode === 'hotspot' ? 'Hotspot' : 'LAN'}</span>
+            <span {...stylex.props(styles.bind)}>{location.host}</span>
+            <span {...stylex.props(styles.spacer)} />
+            <span {...stylex.props(styles.signoff)}>by air</span>
           </footer>
         </div>
       )}
