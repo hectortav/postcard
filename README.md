@@ -9,17 +9,21 @@ GitHub Pages when a `v*.*.*` tag is pushed (see [Release workflow](#release-work
 
 ## Quick start
 
+Needs **JDK 25** and **Node 20** (`.nvmrc`). The Gradle build provisions its own JDK 25
+toolchain, but the JAR is compiled for 25, so an older `java` on your PATH fails with
+`UnsupportedClassVersionError`.
+
 ```bash
 # build a fat JAR (with the web bundle embedded)
 pnpm install
 pnpm turbo run build
 cd apps/cli-server && ./gradlew shadowJar
 
-# run it
-java -jar build/libs/postcard-cli-server-0.1.0-all.jar
+# run it (the JAR is named after the version, so match it by shape)
+java -jar build/libs/postcard-cli-server-*-all.jar
 
 # or with encryption
-java -jar build/libs/postcard-cli-server-0.1.0-all.jar --encrypt
+java -jar build/libs/postcard-cli-server-*-all.jar --encrypt
 ```
 
 The server prints a URL and a QR code. Point a phone at the QR, drop files in
@@ -101,10 +105,14 @@ landing page to GitHub Pages.
 Cutting a release:
 
 ```bash
-node scripts/bump-version.mjs 0.2.0   # every package.json plus build.gradle.kts
-# update CHANGELOG.md under a "## [0.2.0]" heading, commit, then:
-git tag v0.2.0 && git push origin v0.2.0
+version=0.3.0                            # the version you decided on
+node scripts/bump-version.mjs "$version"  # every package.json plus build.gradle.kts
+# update CHANGELOG.md under a "## [$version]" heading, commit, then:
+git tag "v$version" && git push origin "v$version"
 ```
+
+The version is written down once and every step reads it back. The full procedure,
+including what to check afterwards, is in [`docs/RELEASING.md`](docs/RELEASING.md).
 
 The release notes come from that CHANGELOG section when it exists, and from the
 commit list otherwise.
@@ -131,7 +139,7 @@ bundle from 55 kB to 203 kB, which is the regression the check exists to catch).
 **Server.** Off by default and opt-in per run — the released binary never opens the socket:
 
 ```bash
-POSTCARD_SPOTLIGHT=1 java -jar build/libs/postcard-cli-server-0.1.0-all.jar
+POSTCARD_SPOTLIGHT=1 java -jar build/libs/postcard-cli-server-*-all.jar
 ./gradlew test -Ppostcard.spotlight=1      # test-run failures, same place
 ```
 

@@ -11,17 +11,22 @@ bumps the minor.
 ## Cutting it
 
 ```bash
-node scripts/bump-version.mjs 0.2.0     # every package.json plus build.gradle.kts
-$EDITOR CHANGELOG.md                    # move Unreleased entries under "## [0.2.0]"
-git add -A && git commit -m "chore: release 0.2.0"
-git tag v0.2.0
+version=0.3.0                            # the version you decided on
+node scripts/bump-version.mjs "$version"  # every package.json plus build.gradle.kts
+$EDITOR CHANGELOG.md                     # move Unreleased entries under "## [$version]"
+git add -A && git commit -m "chore: release $version"
+git tag "v$version"
 git push origin main
-git push origin v0.2.0
+git push origin "v$version"
 ```
+
+The version is written down once and every step reads it back from that one variable.
+It used to be repeated in six places in this file and two in the README, so every release
+had to edit all of them, and a miss left the runbook pointing at the previous version.
 
 The tag push runs `.github/workflows/release.yml`, which:
 
-1. checks `v0.2.0` against the version in `apps/cli-server/build.gradle.kts` and stops if they
+1. checks the tag against the version in `apps/cli-server/build.gradle.kts` and stops if they
    differ;
 2. builds `.dmg`, `.msi` and `.deb` on their own runners, signing and notarizing where
    certificates are configured;
@@ -30,9 +35,9 @@ The tag push runs `.github/workflows/release.yml`, which:
 
 ## Afterwards
 
-- `spctl -a -vv -t install postcard-0.2.0.dmg` should say **accepted**. A rejection means the
+- `spctl -a -vv -t install postcard-*.dmg` should say **accepted**. A rejection means the
   notarization step was skipped, which happens when the signing secrets are absent.
-- `signtool verify /pa postcard-0.2.0.msi` on Windows.
+- `signtool verify /pa postcard-*.msi` on Windows.
 - Check the landing page offers all three downloads. If Windows says "not in this release",
   the asset name did not classify: see `classifyAsset` in `apps/landing/src/lib/fetchRelease.ts`.
 - Download one installer and check the checksum against `SHASUMS256.txt`.
