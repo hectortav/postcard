@@ -6,6 +6,8 @@ All notable changes to postcard are recorded here, newest first. This project fo
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Security
 
 - Each client is now authorized separately. Verifying the PIN once used to open the file list
