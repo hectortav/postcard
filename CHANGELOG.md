@@ -48,6 +48,10 @@ All notable changes to postcard are recorded here, newest first. This project fo
   open, because no browser code ever decrypted them.
 - `--encrypt-owner` encrypts the host's own downloads too. By default the host is served
   plaintext, since it already holds the file and its own requests never reach the network.
+- `--no-hotspot` refuses the hotspot fallback. When postcard cannot find a LAN address it
+  can turn the computer's Wi-Fi into a hotspot, which reconfigures the machine's network and
+  asks the operating system for administrator rights. `--no-hotspot` makes postcard fail
+  with a message instead.
 - Uploads show one row per file with progress, and can be cancelled.
 - The dashboard says when it is not connected, and when clipboard text could not be sent.
 

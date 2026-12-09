@@ -59,6 +59,11 @@ public class PostcardOptions implements Callable<Integer> {
     @CommandLine.Option(names = "--headless", description = "Run as a background daemon: no system tray, no auto-browser. Use for headless servers, NAS, or SSH sessions.")
     public boolean headless;
 
+    @CommandLine.Option(names = "--no-hotspot",
+      description = "Never turn this computer's Wi-Fi into a hotspot. When no LAN address "
+        + "can be found, postcard fails with a message instead of asking for sudo.")
+    public boolean noHotspot;
+
     @CommandLine.Option(names = "--max-upload", description = "Optional upload-size cap in MiB")
     public Long maxUploadMiB;
 
@@ -99,6 +104,18 @@ public class PostcardOptions implements Callable<Integer> {
         }
         return quiet ? "WARN" : "INFO";
     }
+
+    /**
+     * Whether the hotspot fallback may run.
+     *
+     * <p>The fallback turns this computer's Wi-Fi into a hotspot, which means changing the
+     * machine's network configuration and asking the OS for administrator rights. That is
+     * too much to do to someone who did not ask for it, so it has to be refusable. The
+     * refusal is {@code --no-hotspot}; the default is still to try, because on a machine
+     * with no other address the hotspot is the only way the other devices can reach the
+     * files at all.
+     */
+    public boolean hotspotAllowed() { return !noHotspot; }
 
     @Override public Integer call() { return 0; }
 }

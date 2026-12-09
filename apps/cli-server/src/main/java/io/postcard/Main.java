@@ -61,13 +61,13 @@ public final class Main {
         if (opts.host != null) bind = (Inet4Address) java.net.InetAddress.getByName(opts.host);
         else bind = NetworkInterfaceSelector.selectPrimary();
         if (bind == null) {
-            HotspotLauncher.Result hs = HotspotLauncher.attempt();
+            // The hotspot fallback reconfigures this machine's Wi-Fi and asks the OS for
+            // administrator rights, so it only runs when the user has not refused it.
+            boolean refused = !opts.hotspotAllowed();
+            HotspotLauncher.Result hs = attemptHotspot(opts, HotspotLauncher::attempt);
             if (hs != null && hs.interfaceIp() != null) { bind = hs.interfaceIp(); server.setMode("hotspot"); }
             else {
-                System.err.println(hs == null
-                    ? "postcard: no usable LAN address found.\n"
-                      + "  Connect to Wi-Fi or Ethernet, or name an address yourself with --host <addr>."
-                    : hs.instructions().text());
+                System.err.println(noInterfaceMessage(refused, hs));
                 System.exit(EXIT_NO_INTERFACE);
             }
         }
@@ -259,6 +259,39 @@ public final class Main {
         } else {
             Runtime.getRuntime().addShutdownHook(new Thread(cleanup, "postcard-shutdown"));
         }
+    }
+
+    /**
+     * The hotspot fallback, unless it was refused.
+     *
+     * <p>The launcher is a parameter so that a test can prove it is never reached when
+     * {@code --no-hotspot} was given. Refusing has to mean refusing: the launcher must not
+     * run and then have its result thrown away, because a hotspot that was created anyway
+     * is still a hotspot on the user's network.
+     */
+    static HotspotLauncher.Result attemptHotspot(PostcardOptions opts,
+            java.util.function.Supplier<HotspotLauncher.Result> launcher) {
+        if (!opts.hotspotAllowed()) return null;
+        return launcher.get();
+    }
+
+    /**
+     * What to print when there is no address to serve on.
+     *
+     * <p>Three cases that need different words: no address at all, the fallback refused
+     * by the user, and the fallback run but unable to finish the job -- which leaves
+     * instructions for doing it by hand.
+     */
+    static String noInterfaceMessage(boolean hotspotRefused, HotspotLauncher.Result hs) {
+        if (hotspotRefused) {
+            return "postcard: no usable LAN address found, and the hotspot fallback was refused (--no-hotspot).\n"
+                + "  Connect to Wi-Fi or Ethernet, or name an address yourself with --host <addr>.";
+        }
+        if (hs == null) {
+            return "postcard: no usable LAN address found.\n"
+                + "  Connect to Wi-Fi or Ethernet, or name an address yourself with --host <addr>.";
+        }
+        return hs.instructions().text();
     }
 
     /**
