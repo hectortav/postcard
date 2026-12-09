@@ -287,9 +287,10 @@ public final class Main {
             return "postcard: no usable LAN address found, and the hotspot fallback was refused (--no-hotspot).\n"
                 + "  Connect to Wi-Fi or Ethernet, or name an address yourself with --host <addr>.";
         }
+        // No result at all means the launcher never ran: this platform has no command
+        // for it, so the steps are the ones the platform itself has.
         if (hs == null) {
-            return "postcard: no usable LAN address found.\n"
-                + "  Connect to Wi-Fi or Ethernet, or name an address yourself with --host <addr>.";
+            return HotspotLauncher.unsupportedPlatformSteps().text();
         }
         return hs.instructions().text();
     }

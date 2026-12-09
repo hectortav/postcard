@@ -242,6 +242,8 @@ how to report a vulnerability.
 
 If no usable LAN address is found, postcard tries to bring up a hotspot (Linux only,
 via `nmcli`) and serves from there; the QR code then carries the Wi-Fi credentials so
-a phone can join by scanning. Elsewhere it exits with instructions and the suggestion
-to name an address yourself with `--host`. postcard never tears a hotspot down for
-you: it prints the command to do it.
+a phone can join by scanning. macOS and Windows have no command for it, so postcard
+prints the steps for doing it by hand — Internet Sharing on macOS, Mobile hotspot on
+Windows — and exits, along with the suggestion to name an address yourself with
+`--host`. postcard never tears a hotspot down for you: it prints the command to
+do it.

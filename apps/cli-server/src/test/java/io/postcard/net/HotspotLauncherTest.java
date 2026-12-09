@@ -67,4 +67,47 @@ class HotspotLauncherTest {
             System.setProperty("os.name", orig);
         }
     }
+
+    @Test
+    void everyPlatformIsToldHowToTakeOver() {
+        // Whatever the machine runs, the way out has to be named: --host. A message
+        // that only explains the machine's own hotspot leaves a user on a network with
+        // no second device on it with nothing to do.
+        for (var os : new String[] {"Mac OS X", "Windows 11", "Linux", "SunOS"}) {
+            var orig = System.getProperty("os.name");
+            System.setProperty("os.name", os);
+            try {
+                assertTrue(HotspotLauncher.unsupportedPlatformSteps().text().contains("--host"),
+                    "the message must name --host on " + os);
+            } finally {
+                System.setProperty("os.name", orig);
+            }
+        }
+    }
+
+    @Test
+    void macOsIsToldHowToShareItsConnection() {
+        // macOS has no command for it, so the steps have to be the ones the system
+        // actually has.
+        var orig = System.getProperty("os.name");
+        System.setProperty("os.name", "Mac OS X");
+        try {
+            assertTrue(HotspotLauncher.unsupportedPlatformSteps().text().contains("Internet Sharing"),
+                "macOS shares a connection through Internet Sharing");
+        } finally {
+            System.setProperty("os.name", orig);
+        }
+    }
+
+    @Test
+    void windowsIsToldHowToShareItsConnection() {
+        var orig = System.getProperty("os.name");
+        System.setProperty("os.name", "Windows 11");
+        try {
+            assertTrue(HotspotLauncher.unsupportedPlatformSteps().text().contains("Mobile hotspot"),
+                "Windows shares a connection through Mobile hotspot");
+        } finally {
+            System.setProperty("os.name", orig);
+        }
+    }
 }

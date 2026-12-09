@@ -73,6 +73,9 @@ All notable changes to postcard are recorded here, newest first. This project fo
 - The screen is no longer held awake for the whole life of the dashboard. The Web Wake
   Lock is taken while a download is running and given back as soon as it stops, so a
   phone left sitting on the file list is allowed to sleep.
+- When there is no network to serve from, macOS and Windows now get the steps for their
+  own platform — Internet Sharing on macOS, Mobile hotspot on Windows — instead of the
+  same generic sentence everywhere.
 - The comparison table follows the viewport instead of freezing at its first width.
 - Distinct releases produce distinctly named installers.
 
