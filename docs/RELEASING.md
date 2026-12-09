@@ -52,7 +52,7 @@ recreate if the repository is ever set up again.
 
 - **Branch protection on `main`**: no force pushes, no deletions, administrators included.
   That is the half of it that works with this project's workflow. Required status checks
-  are deliberately *not* set, and the reason matters: postcard pushes straight to `main`,
+  are deliberately _not_ set, and the reason matters: postcard pushes straight to `main`,
   and a required check that has not run yet blocks the very push that would have produced
   it. The rule would forbid pushing and still not stop a red commit from shipping. The CI
   gate therefore lives in the release workflow instead, which refuses a tag whose commit has
