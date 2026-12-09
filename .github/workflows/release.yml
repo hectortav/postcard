@@ -52,6 +52,9 @@ jobs:
             gradle-${{ runner.os }}-
 
       - name: Check the tag matches the project version
+        # Only a tag push is a release. A manual dispatch runs the installers as a dry run,
+        # and there is no tag to compare against -- GITHUB_REF_NAME would be the branch.
+        if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: |
           # The tag used to be cut by hand with nothing comparing it to the version in the
@@ -157,6 +160,9 @@ jobs:
   publish:
     name: publish-release
     needs: installer
+    # A manual dispatch builds the installers and stops there: there is no tag to release
+    # under, and `gh release create` would try to publish a release named after the branch.
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
       contents: write
