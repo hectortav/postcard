@@ -68,6 +68,28 @@ jobs:
           fi
           echo "version $project matches tag $GITHUB_REF_NAME"
 
+      - name: Check the tagged commit passed CI
+        # Branch protection cannot require status checks on main: postcard pushes straight
+        # to main, and a required check that has not run yet blocks the very push that
+        # would have produced it -- so the rule would forbid pushing and still not stop a
+        # red commit from shipping. The gate lives here instead, which is the one moment a
+        # green run can be demanded without changing how the project is worked on.
+        if: startsWith(github.ref, 'refs/tags/') && matrix.os == 'ubuntu-latest'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit=$(git rev-list -n 1 "$GITHUB_REF_NAME")
+          green=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow build.yml --commit "$commit" \
+            --json conclusion --jq '[.[] | select(.conclusion == "success")] | length' 2>/dev/null || echo 0)
+          green=${green:-0}
+          if [ "$green" -eq 0 ]; then
+            echo "::error::$GITHUB_REF_NAME points at $commit, which has no successful build.yml run."
+            echo "Push that commit to main and let CI go green before cutting the tag."
+            exit 1
+          fi
+          echo "CI is green for $commit"
+
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run build
 
