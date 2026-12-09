@@ -139,5 +139,27 @@ describe('FileList', () => {
         '/api/download/abc12345',
       );
     });
+
+    it('reports when a download is running and when it is over', async () => {
+      // The page holds the screen awake for the length of the transfer. It has to be
+      // told when that starts and stops, or the lock is either never taken or never
+      // given back.
+      serveEncrypted();
+      const busy: boolean[] = [];
+      const { getByRole } = render(
+        <FileList
+          files={[FILE]}
+          encrypted
+          downloadKey={KEY}
+          onBusyChange={(b) => {
+            busy.push(b);
+          }}
+        />,
+      );
+      fireEvent.click(getByRole('button', { name: /secret\.txt/ }));
+
+      await waitFor(() => expect(busy).toContain(true));
+      await waitFor(() => expect(busy).toContain(false));
+    });
   });
 });

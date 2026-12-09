@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import stylex from '@stylexjs/stylex';
 import type { FileEntry } from '../types';
 import { decryptToBlob, WARN_ABOVE_BYTES, DecryptionError } from '../lib/decryptStream';
@@ -9,6 +9,11 @@ type Props = {
   encrypted?: boolean;
   /** The AES key for this session, once known. Held in memory only. */
   downloadKey?: Uint8Array | null;
+  /**
+   * Told when a download starts and when it stops, so the page can hold the screen
+   * awake for the length of the transfer and no longer.
+   */
+  onBusyChange?: (busy: boolean) => void;
 };
 
 type Progress =
@@ -33,8 +38,26 @@ function saveBlob(blob: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export function FileList({ files, encrypted = false, downloadKey = null }: Props) {
+export function FileList({ files, encrypted = false, downloadKey = null, onBusyChange }: Props) {
   const [progress, setProgress] = useState<Progress>({ phase: 'idle' });
+
+  // Whether a download is running. The page needs this to decide whether to hold the
+  // screen awake, and the file list is the only place that knows.
+  const busy = progress.phase === 'working';
+  const busyRef = useRef(false);
+
+  useEffect(() => {
+    busyRef.current = busy;
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
+
+  useEffect(() => {
+    // Going away mid-download -- switching tabs -- must not leave the screen held awake
+    // for a transfer that is no longer on screen.
+    return () => {
+      if (busyRef.current) onBusyChange?.(false);
+    };
+  }, [onBusyChange]);
 
   const start = useCallback(
     async (file: FileEntry) => {

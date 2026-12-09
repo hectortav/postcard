@@ -48,8 +48,11 @@ async function verifyPinOnServer(pin: string): Promise<VerifyResult> {
 }
 
 export function App() {
-  useWakeLock();
   const [tab, setTab] = useState<Tab>('files');
+  // Whether a download is running. The screen lock follows this and nothing else: the
+  // lock exists to keep a phone awake through a transfer, not to keep its screen on.
+  const [downloading, setDownloading] = useState(false);
+  useWakeLock(downloading);
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [clipboard, setClipboard] = useState<string>('');
   const [mode, setMode] = useState<PostcardMode>('lan');
@@ -119,6 +122,9 @@ export function App() {
   const handlePinVerified = useCallback(() => {
     setPinUnlocked(true);
   }, []);
+
+  /** The file list reports when a transfer starts and stops. */
+  const onBusyChange = useCallback((busy: boolean) => setDownloading(busy), []);
 
   /** Arrow, Home and End move between tabs; Enter and Space still select. */
   const onTabKeyDown = useCallback((event: KeyboardEvent, current: Tab) => {
@@ -240,7 +246,12 @@ export function App() {
             {tab === 'files' && (
               <>
                 <DropZone />
-                <FileList files={files} encrypted={session.encrypted} downloadKey={downloadKey} />
+                <FileList
+                  files={files}
+                  encrypted={session.encrypted}
+                  downloadKey={downloadKey}
+                  onBusyChange={onBusyChange}
+                />
                 <PinSettings />
               </>
             )}

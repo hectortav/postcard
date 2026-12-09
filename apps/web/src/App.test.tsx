@@ -1,11 +1,28 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/preact';
+import { render, screen, waitFor, fireEvent, cleanup, act } from '@testing-library/preact';
 import { App } from './App';
+
+// The wake lock and the file list are replaced with recorders: the point of these is the
+// wiring between them, not either of them on its own.
+const { wakeLockActive, fileListProps } = vi.hoisted(() => ({
+  wakeLockActive: [] as boolean[],
+  fileListProps: {} as { onBusyChange?: (busy: boolean) => void },
+}));
 
 vi.mock('./hooks/useWebSocket', () => ({
   useWebSocket: () => ({ status: 'open', events: [], send: vi.fn() }),
 }));
-vi.mock('./hooks/useWakeLock', () => ({ useWakeLock: () => {} }));
+vi.mock('./hooks/useWakeLock', () => ({
+  useWakeLock: (active: boolean) => {
+    wakeLockActive.push(active);
+  },
+}));
+vi.mock('./components/FileList', () => ({
+  FileList: (props: { onBusyChange?: (busy: boolean) => void }) => {
+    fileListProps.onBusyChange = props.onBusyChange;
+    return null;
+  },
+}));
 vi.mock('./lib/api', () => ({
   listFiles: vi.fn().mockResolvedValue([]),
   getClipboard: vi.fn().mockResolvedValue(''),
@@ -69,6 +86,19 @@ describe('App', () => {
       const qr = screen.getByText('QR').closest('[role=tab]');
       expect(qr?.getAttribute('aria-selected')).toBe('true');
     });
+  });
+
+  it('holds the screen awake only while a download is running', async () => {
+    // The lock used to be taken when the page opened and never given back, so a phone
+    // left sitting on the dashboard never slept. It has to follow the download state.
+    render(<App />);
+    expect(wakeLockActive.at(-1)).toBe(false);
+
+    await act(async () => fileListProps.onBusyChange?.(true));
+    expect(wakeLockActive.at(-1)).toBe(true);
+
+    await act(async () => fileListProps.onBusyChange?.(false));
+    expect(wakeLockActive.at(-1)).toBe(false);
   });
 });
 

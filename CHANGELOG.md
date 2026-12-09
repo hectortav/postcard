@@ -70,6 +70,9 @@ All notable changes to postcard are recorded here, newest first. This project fo
   above 2 GiB.
 - The Windows installer is offered on the site. The download button looked for `.exe` while
   the build produces `.msi`, so it was dead on every release.
+- The screen is no longer held awake for the whole life of the dashboard. The Web Wake
+  Lock is taken while a download is running and given back as soon as it stops, so a
+  phone left sitting on the file list is allowed to sleep.
 - The comparison table follows the viewport instead of freezing at its first width.
 - Distinct releases produce distinctly named installers.
 
