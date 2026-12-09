@@ -29,6 +29,19 @@ All notable changes to postcard are recorded here, newest first. This project fo
 
 ### Added
 
+- A native macOS app. The dashboard renders in the operating system's own webview, inside a
+  `postcard.app` window with a system tray icon, and the Chromium it uses is bundled so a first
+  launch never needs the network. Installers are `.dmg`, `.msi` and `.deb`, built with
+  `jpackage` around a stripped runtime.
+- Signing and notarization on macOS are opt-in. With certificates configured the `.dmg` is
+  signed, notarized and stapled; without them the build still produces an installer, unsigned,
+  which is what every release so far has shipped.
+- `--log-level` controls how much the server logs, and every line is dated. `POSTCARD_LOG_LEVEL`
+  sets the same thing in the environment.
+- The landing page gained social cards, icons, a sitemap and a single base path, and the release
+  lookup it makes is cached, so a shared address is not rate limited.
+- Releases publish a `SHASUMS256.txt` beside the installers and take their notes from this
+  changelog. The workflow refuses to build when the tag and the project version disagree.
 - The browser decrypts downloads. `--encrypt` previously produced files receivers could not
   open, because no browser code ever decrypted them.
 - `--encrypt-owner` encrypts the host's own downloads too. By default the host is served
@@ -38,6 +51,10 @@ All notable changes to postcard are recorded here, newest first. This project fo
 
 ### Fixed
 
+- The embedded Chromium no longer makes network requests of its own.
+- Cmd-Q on macOS runs the shutdown it was skipping, and the app quits promptly.
+- The bundled runtime is stripped and the macOS bundle metadata corrected, and the legal notices
+  ship inside the app instead of gating the `.dmg`.
 - `--help` and `--version` exist and exit without starting a server.
 - Files already in a `--path` directory can be downloaded. Any name containing a dot
   returned 400.
