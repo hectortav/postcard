@@ -28,10 +28,12 @@ The tag push runs `.github/workflows/release.yml`, which:
 
 1. checks the tag against the version in `apps/cli-server/build.gradle.kts` and stops if they
    differ;
-2. builds `.dmg`, `.msi` and `.deb` on their own runners, signing and notarizing where
+2. checks that the tagged commit has a successful `build.yml` run and stops if it does not,
+   so a red commit cannot become a release;
+3. builds `.dmg`, `.msi` and `.deb` on their own runners, signing and notarizing where
    certificates are configured;
-3. publishes a GitHub Release with `SHASUMS256.txt` and the notes from the CHANGELOG section;
-4. deploys the landing page to GitHub Pages.
+4. publishes a GitHub Release with `SHASUMS256.txt` and the notes from the CHANGELOG section;
+5. deploys the landing page to GitHub Pages.
 
 ## Afterwards
 
@@ -45,16 +47,24 @@ The tag push runs `.github/workflows/release.yml`, which:
 ## One-time repository settings
 
 These live in GitHub's settings, not in the repository, so they cannot be set from a commit.
-None of them is optional for a public release.
+None of them is optional for a public release. All of them are on now; this is what to
+recreate if the repository is ever set up again.
 
-- **Branch protection on `main`**, requiring `lint`, `typecheck`, `unit-test`, `coverage` and
-  the `e2e*` jobs. Without it the coverage gate is advisory: a failing run does not stop a
-  push. Settings → Branches → Add rule.
-- **Dependabot alerts and security updates**, which are currently off. `.github/dependabot.yml`
-  opens version-update pull requests, but alerts for known vulnerabilities are a separate
-  switch. Settings → Code security.
+- **Branch protection on `main`**: no force pushes, no deletions, administrators included.
+  That is the half of it that works with this project's workflow. Required status checks
+  are deliberately *not* set, and the reason matters: postcard pushes straight to `main`,
+  and a required check that has not run yet blocks the very push that would have produced
+  it. The rule would forbid pushing and still not stop a red commit from shipping. The CI
+  gate therefore lives in the release workflow instead, which refuses a tag whose commit has
+  no green `build.yml` run.
+- **Dependabot alerts and security updates**. `.github/dependabot.yml` opens version-update
+  pull requests, but alerts for known vulnerabilities are a separate switch. Settings → Code
+  security.
 - **Private vulnerability reporting**, which SECURITY.md points people at. Settings → Code
   security → Private vulnerability reporting.
+- **Secret scanning**, which scans the whole history and reports. Push protection is off:
+  it blocks a push that contains something that looks like a credential, and the cost of a
+  false positive on a commit that has to land is higher than the cost of the report.
 - **Pages**, source set to GitHub Actions. Already enabled; the `pages` job fails without it.
 
 ## The signing secrets
