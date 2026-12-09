@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'preact/hooks';
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 import { uploadFile, UploadError } from '../lib/api';
 
 /** One file's place in the queue. Each row keeps its own outcome and its own cancel. */
@@ -88,9 +88,9 @@ export function DropZone() {
   const pct = (it: Item) => (it.size === 0 ? 100 : Math.round((it.loaded / it.size) * 100));
 
   return (
-    <div className={stylex(styles.wrap)}>
+    <div {...stylex.props(styles.wrap)}>
       <div
-        className={stylex(styles.zone, hover && styles.zoneHover)}
+        {...stylex.props(styles.zone, hover && styles.zoneHover)}
         onDragOver={(e) => {
           e.preventDefault();
           setHover(true);
@@ -115,11 +115,11 @@ export function DropZone() {
         tabIndex={0}
         aria-label="Drop files here, or tap to choose"
       >
-        <div className={stylex(styles.glyph)} aria-hidden="true">
+        <div {...stylex.props(styles.glyph)} aria-hidden="true">
           ⤓
         </div>
-        <p className={stylex(styles.headline)}>Drop files here, or tap to choose</p>
-        <p className={stylex(styles.help)}>They will appear in the list below</p>
+        <p {...stylex.props(styles.headline)}>Drop files here, or tap to choose</p>
+        <p {...stylex.props(styles.help)}>They will appear in the list below</p>
         <input
           ref={fileInputRef}
           type="file"
@@ -132,29 +132,26 @@ export function DropZone() {
         />
       </div>
       {items.length > 0 && (
-        <ul className={stylex(styles.queue)}>
+        <ul {...stylex.props(styles.queue)}>
           {items.map((it) => (
-            <li key={it.key} className={stylex(styles.queueRow)}>
-              <span className={stylex(styles.progressName)}>{it.name}</span>
+            <li key={it.key} {...stylex.props(styles.queueRow)}>
+              <span {...stylex.props(styles.progressName)}>{it.name}</span>
               {it.state === 'sending' || it.state === 'waiting' ? (
                 <>
                   <span
-                    className={stylex(styles.progressBar)}
+                    {...stylex.props(styles.progressBar)}
                     role="progressbar"
                     aria-label={`Sending ${it.name}`}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={pct(it)}
                   >
-                    <span
-                      className={stylex(styles.progressFill)}
-                      style={{ width: `${pct(it)}%` }}
-                    />
+                    <span {...stylex.props(styles.progressFill)} style={{ width: `${pct(it)}%` }} />
                   </span>
-                  <span className={stylex(styles.progressPct)}>{pct(it)}%</span>
+                  <span {...stylex.props(styles.progressPct)}>{pct(it)}%</span>
                   <button
                     type="button"
-                    className={stylex(styles.rowButton)}
+                    {...stylex.props(styles.rowButton)}
                     onClick={() => cancel(it.key)}
                   >
                     Cancel
@@ -163,7 +160,7 @@ export function DropZone() {
               ) : (
                 <>
                   <span
-                    className={stylex(styles.outcome, it.state === 'failed' && styles.outcomeBad)}
+                    {...stylex.props(styles.outcome, it.state === 'failed' && styles.outcomeBad)}
                     {...(it.state === 'failed' ? { role: 'alert' } : {})}
                   >
                     {it.state === 'done'
@@ -174,7 +171,7 @@ export function DropZone() {
                   </span>
                   <button
                     type="button"
-                    className={stylex(styles.rowButton)}
+                    {...stylex.props(styles.rowButton)}
                     onClick={() => dismiss(it.key)}
                     aria-label={`Dismiss ${it.name}`}
                   >

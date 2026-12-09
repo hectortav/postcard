@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 
 export function Clipboard({ value, onChange }: { value: string; onChange: (t: string) => void }) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -17,15 +17,15 @@ export function Clipboard({ value, onChange }: { value: string; onChange: (t: st
   }
 
   return (
-    <div className={stylex(styles.wrap)}>
-      <label className={stylex(styles.label)} htmlFor="postcard-clipboard">
+    <div {...stylex.props(styles.wrap)}>
+      <label {...stylex.props(styles.label)} htmlFor="postcard-clipboard">
         Shared clipboard
       </label>
-      <p className={stylex(styles.help)}>Anything you type here shows up on the other devices.</p>
+      <p {...stylex.props(styles.help)}>Anything you type here shows up on the other devices.</p>
       <textarea
         id="postcard-clipboard"
         ref={ref}
-        className={stylex(styles.area)}
+        {...stylex.props(styles.area)}
         onInput={onInput}
         placeholder="Paste a link, a phone number, a line of code..."
         autoComplete="off"

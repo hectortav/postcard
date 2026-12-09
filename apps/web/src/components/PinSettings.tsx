@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import stylex from '@stylexjs/stylex';
+import * as stylex from '@stylexjs/stylex';
 
 type Config = { pinRequired: boolean; manageable: boolean };
 
@@ -87,10 +87,10 @@ export function PinSettings() {
   if (load.status === 'loading') return null;
   if (load.status === 'error') {
     return (
-      <section aria-label="PIN protection" className={stylex(styles.section)}>
-        <p className={stylex(styles.help)}>
+      <section aria-label="PIN protection" {...stylex.props(styles.section)}>
+        <p {...stylex.props(styles.help)}>
           {load.message}{' '}
-          <button type="button" className={stylex(styles.link)} onClick={() => void refresh()}>
+          <button type="button" {...stylex.props(styles.link)} onClick={() => void refresh()}>
             Retry
           </button>
         </p>
@@ -104,17 +104,17 @@ export function PinSettings() {
   const valid = /^[0-9]{4}$/.test(pin);
 
   return (
-    <section aria-label="PIN protection" className={stylex(styles.section)}>
-      <h2 className={stylex(styles.heading)}>PIN protection</h2>
-      <p className={stylex(styles.status)}>
+    <section aria-label="PIN protection" {...stylex.props(styles.section)}>
+      <h2 {...stylex.props(styles.heading)}>PIN protection</h2>
+      <p {...stylex.props(styles.status)}>
         {on
           ? 'On — new devices must type the PIN.'
           : 'Off — anyone on your wifi can open the dashboard.'}
       </p>
-      <div className={stylex(styles.row)}>
+      <div {...stylex.props(styles.row)}>
         <input
           aria-label="New 4-digit PIN"
-          className={stylex(styles.input)}
+          {...stylex.props(styles.input)}
           inputMode="numeric"
           autoComplete="off"
           maxLength={4}
@@ -127,7 +127,7 @@ export function PinSettings() {
         />
         <button
           type="button"
-          className={stylex(styles.button)}
+          {...stylex.props(styles.button)}
           disabled={busy || !valid}
           onClick={() => void submit(pin)}
         >
@@ -136,7 +136,7 @@ export function PinSettings() {
         {on && (
           <button
             type="button"
-            className={stylex(styles.button, styles.buttonQuiet)}
+            {...stylex.props(styles.button, styles.buttonQuiet)}
             disabled={busy}
             onClick={() => void submit(null)}
           >
@@ -145,7 +145,7 @@ export function PinSettings() {
         )}
       </div>
       {notice && (
-        <p role="alert" className={stylex(styles.notice)}>
+        <p role="alert" {...stylex.props(styles.notice)}>
           {notice}
         </p>
       )}
