@@ -448,3 +448,37 @@ jobs:
         with:
           name: postcard-${{ matrix.os }}
           path: apps/cli-server/build/libs/*-all.jar
+
+  native:
+    # The backend as one native binary: the whole product on a machine that has no
+    # JVM. The desktop app ships as an installer; this is the other half of it.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # GraalVM, not Temurin: native-image is not part of the standard JDK.
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          distribution: 'graalvm-community'
+          java-version: '25'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: pnpm install --frozen-lockfile
+      - name: Build the native image
+        run: cd apps/cli-server && ./gradlew nativeCompile
+      - name: Check the binary serves the dashboard and the API
+        # An image that builds is not an image that runs. The dashboard bundle is a
+        # resource and the file list is reflected over; both are easy to lose in a
+        # native image and impossible to notice until a user opens the app.
+        run: ./scripts/smoke-native.sh apps/cli-server/build/native/nativeCompile/postcard
+      - uses: actions/upload-artifact@v7
+        with:
+          name: postcard-native-${{ matrix.os }}
+          path: apps/cli-server/build/native/nativeCompile/postcard
