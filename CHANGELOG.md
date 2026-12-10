@@ -6,6 +6,14 @@ All notable changes to postcard are recorded here, newest first. This project fo
 
 ## [Unreleased]
 
+### Added
+
+- The backend builds as a single native binary, for the machines that have no JVM to
+  run it on: a home server, a NAS, a container. It is the server and nothing else --
+  the tray icon, the dashboard window and the embedded Chromium cannot exist in a
+  native image, so the build switches the desktop off and the binary serves the same
+  dashboard to a browser.
+
 ## [0.2.0] - 2026-12-09
 
 ### Security
