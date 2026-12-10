@@ -66,7 +66,7 @@ tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJ
 //   phase that first backfills unit tests for the under-covered packages).
 //
 //   The floor below has since been raised twice: to 0.68 when the route,
-//   command-line, file-store and websocket tests landed, and to 0.78 when the
+//   command-line, file-store and websocket tests landed, and again when the
 //   data routes, the helpers around main() and the hotspot launcher were
 //   covered. The route handlers were only ever exercised by the Playwright
 //   suite, which runs in a different JVM, so the gate never saw them.
@@ -118,15 +118,21 @@ tasks.jacocoTestCoverageVerification {
         // and again from 0.68 when the data routes, the helpers around main() and the hotspot
         // launcher were covered.
         //
-        // The number is what the headless CI runner measures, not what a developer machine
-        // reports. SystemTrayControllerTest skips itself when java.awt.SystemTray is
-        // unsupported, which is always true on the Linux runner that enforces this gate, so
-        // CI sees less than macOS does. The floor is set from the CI figure with a margin
-        // under it: 0.78 lines and 0.70 branches against 0.80 and 0.73 measured.
+        // The number is what the headless CI runner measures with the LINE counter.
+        // SystemTrayControllerTest skips itself when java.awt.SystemTray is unsupported,
+        // which is always true on the Linux runner that enforces this gate, so CI sees
+        // less than macOS does: 994 of 1295 lines (0.7676) and 491 of 682 branches
+        // (0.7199) against 1031 and 495 on a developer machine.
+        //
+        // An earlier floor of 0.78 was set from the percentage the HTML report prints
+        // (78% covered). That percentage is the INSTRUCTION counter, not the LINE
+        // counter this rule measures, so the gate was asking for more lines than the
+        // runner has ever covered. The floor is now the CI figure with a margin under
+        // it, and it is raised again whenever the measured figure moves.
         rule {
             limit {
                 counter = "LINE"
-                minimum = "0.78".toBigDecimal()
+                minimum = "0.76".toBigDecimal()
             }
             element = "BUNDLE"
         }
