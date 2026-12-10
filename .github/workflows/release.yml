@@ -80,12 +80,39 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           commit=$(git rev-list -n 1 "$GITHUB_REF_NAME")
-          green=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow build.yml --commit "$commit" \
-            --json conclusion --jq '[.[] | select(.conclusion == "success")] | length' 2>/dev/null || echo 0)
-          green=${green:-0}
-          if [ "$green" -eq 0 ]; then
-            echo "::error::$GITHUB_REF_NAME points at $commit, which has no successful build.yml run."
-            echo "Push that commit to main and let CI go green before cutting the tag."
+          # The newest run for this commit is the one that counts. Counting every run that
+          # ever succeeded would let a commit through on the strength of a green run from
+          # before a later one failed -- and a re-run of a failed workflow is a new run,
+          # so the newest one is also the one that was fixed.
+          runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow build.yml --commit "$commit" \
+            --limit 1 --json status,conclusion 2>/dev/null) || runs=''
+          if [ -z "$runs" ]; then
+            # The API call failed. That is not the same as "no run", and saying so would
+            # send the reader off to push a commit that may already be green.
+            echo "::error::Could not read the CI runs for $commit."
+            echo "The GitHub API call failed; nothing is known about this commit's CI."
+            exit 1
+          fi
+          count=$(printf '%s' "$runs" | jq 'length')
+          if [ "$count" -eq 0 ]; then
+            echo "::error::$commit has no build.yml run at all."
+            echo "Push it to main and let CI run before cutting a tag."
+            exit 1
+          fi
+          latest=$(printf '%s' "$runs" | jq -r '.[0] | "\(.status)/\(.conclusion)"')
+          if [ "$latest" != "completed/success" ]; then
+            echo "::error::The newest build.yml run for $commit is $latest."
+            case "$latest" in
+              *cancelled*)
+                # A run that was cancelled was never a verdict on the code. It happens
+                # when a newer push supersedes it, and the fix is to run it again.
+                echo "That run was cancelled, so the commit was never judged."
+                echo "Re-run it: gh run rerun <run id> --failed"
+                ;;
+              *)
+                echo "It has to succeed before this commit can be released."
+                ;;
+            esac
             exit 1
           fi
           echo "CI is green for $commit"
