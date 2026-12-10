@@ -95,6 +95,38 @@ Notes:
   `build.gradle.kts`; a missing one shows up as a `NoClassDefFoundError` at runtime,
   not at build time.
 
+## The native binary
+
+The installers are the desktop app. The server also builds as a single native
+binary, for the machines that have no JVM to run it on: a home server, a NAS, a
+container.
+
+```bash
+cd apps/cli-server
+./gradlew nativeCompile
+# -> build/native/nativeCompile/postcard
+```
+
+It needs GraalVM: `native-image` is not part of a standard JDK. On macOS that
+is `brew install --cask graalvm-jdk@25`, which asks for admin rights because it
+installs into `/Library/Java/JavaVirtualMachines`; the tarball from
+graalvm.org needs none and lands in `~/.local/graalvm`. In CI it is
+`graalvm/setup-graalvm`.
+
+The binary is the server and nothing else. There is no tray icon, no dashboard
+window and no embedded Chromium: none of those can exist in a native image, so
+the build switches the desktop off (`io.postcard.BuildTime`) and the binary
+starts as a server that serves the same dashboard to a browser. Everything else
+is the same product — the same routes, the same encryption, the same PIN.
+
+`scripts/smoke-native.sh` starts the binary and checks that it serves the
+dashboard and answers the API. Those are the two things a native image most
+easily loses: the dashboard bundle is a resource rather than code, and the file
+list is reflected over rather than called.
+
+Every release ships the two native binaries as release assets alongside the
+installers: `postcard-linux-amd64` and `postcard-macos-arm64`.
+
 ## Release workflow
 
 [`.github/workflows/release.yml`](.github/workflows/release.yml) runs on every
