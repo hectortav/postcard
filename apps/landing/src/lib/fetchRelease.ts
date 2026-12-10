@@ -14,6 +14,13 @@ export const RELEASES_URL = 'https://api.github.com/repos/hectortav/postcard/rel
 
 export type ReleaseAsset = {
   os: OsId;
+  /**
+   * What the asset is: an installer for the desktop app, or the native server
+   * binary -- the same server, built as one file for a machine with no JVM.
+   */
+  kind: 'installer' | 'native';
+  /** The CPU architecture of a native binary: `amd64` or `arm64`. Absent for installers. */
+  arch?: string;
   name: string;
   url: string;
   size: number;
@@ -50,6 +57,31 @@ export function classifyAsset(name: string): OsId | null {
   if (lower.endsWith('.appimage')) return 'linux';
   if (lower.endsWith('.deb')) return 'linux';
   return null;
+}
+
+/**
+ * The native server binaries.
+ *
+ * They carry no extension -- the release names them `postcard-<os>-<arch>` -- so
+ * `classifyAsset` cannot see them at all. Left alone they were dropped from the
+ * release before they reached the page: a second classifier is what keeps them.
+ *
+ * The shapes are the ones the release workflow produces. `windows` is accepted
+ * even though the pipeline does not build one yet, so the page does not have to
+ * change the day it does.
+ */
+const NATIVE_OS: Record<string, OsId> = { macos: 'mac', linux: 'linux', windows: 'win' };
+const NATIVE_NAME = /^postcard-(?<os>macos|linux|windows)-(?<arch>amd64|arm64)$/i;
+
+/** The OS and architecture of a native binary, or null when the name is not one. */
+export function classifyNativeAsset(name: string): { os: OsId; arch: string } | null {
+  const m = NATIVE_NAME.exec(name);
+  const os = m?.groups?.os;
+  const arch = m?.groups?.arch;
+  if (!os || !arch) return null;
+  const platform = NATIVE_OS[os.toLowerCase()];
+  if (!platform) return null;
+  return { os: platform, arch: arch.toLowerCase() };
 }
 
 type GitHubRelease = {
@@ -115,8 +147,27 @@ export async function fetchLatestRelease(
   const assets: ReleaseAsset[] = [];
   for (const a of data.assets ?? []) {
     const os = classifyAsset(a.name);
-    if (!os) continue;
-    assets.push({ os, name: a.name, url: a.browser_download_url, size: a.size });
+    if (os) {
+      assets.push({
+        os,
+        kind: 'installer',
+        name: a.name,
+        url: a.browser_download_url,
+        size: a.size,
+      });
+      continue;
+    }
+    // The native binaries have no extension, so they need the second classifier.
+    const native = classifyNativeAsset(a.name);
+    if (!native) continue;
+    assets.push({
+      os: native.os,
+      kind: 'native',
+      arch: native.arch,
+      name: a.name,
+      url: a.browser_download_url,
+      size: a.size,
+    });
   }
   const release = { tag: data.tag_name, htmlUrl: data.html_url, assets };
   writeCache(release);
