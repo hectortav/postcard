@@ -24,7 +24,11 @@ export function Terminal() {
       </pre>
       <p className={stylex(styles.note)}>
         <code>postcard</code> is on your path once you install it below. Running from a clone
-        instead? <code>java -jar postcard-cli-server-0.1.0-all.jar --path ~/Desktop</code>.
+        instead?{' '}
+        <code>
+          java -jar apps/cli-server/build/libs/postcard-cli-server-*-all.jar --path ~/Desktop
+        </code>
+        .
       </p>
     </section>
   );

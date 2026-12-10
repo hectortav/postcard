@@ -24,4 +24,14 @@ describe('Terminal', () => {
     // and that the content is wrapped in <code> for accessibility.
     expect(container.querySelector('pre > code')).toBeTruthy();
   });
+
+  it('names the jar by shape, so a version bump cannot rot it again', () => {
+    // The note used to carry a hardcoded version, so every release left it pointing at a
+    // file that no longer existed. The jar is named after the version, so the way to
+    // write it is the shape, not the number.
+    const { container } = render(<Terminal />);
+    const note = container.querySelector('p')?.textContent ?? '';
+    expect(note).toContain('postcard-cli-server-*-all.jar');
+    expect(note).not.toMatch(/postcard-cli-server-\d+\.\d+\.\d+-all\.jar/);
+  });
 });
