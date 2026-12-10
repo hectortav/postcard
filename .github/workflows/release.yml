@@ -202,13 +202,65 @@ jobs:
           path: apps/cli-server/build/dist/installer/*
           if-no-files-found: error
 
+  native:
+    # The backend as one native binary. It goes into the release next to the
+    # installers: the installer is the desktop app, and this is the server on a
+    # machine that has no JVM to run it on.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # GraalVM, not Temurin: native-image is not part of the standard JDK.
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          distribution: 'graalvm-community'
+          java-version: '25'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the native image
+        run: cd apps/cli-server && ./gradlew nativeCompile
+
+      - name: Check the binary serves the dashboard and the API
+        # An image that builds is not an image that runs. The dashboard bundle is a
+        # resource and the file list is reflected over; both are easy to lose in a
+        # native image and impossible to notice until a user opens the app.
+        run: ./scripts/smoke-native.sh apps/cli-server/build/native/nativeCompile/postcard
+
+      - name: Name the binary for its platform
+        # Two platforms, one file name: the release needs both, and the publisher
+        # uploads whatever it finds in the artifact directory.
+        run: |
+          cd apps/cli-server/build/native/nativeCompile
+          case "${{ matrix.os }}" in
+            ubuntu-latest) mv postcard postcard-linux-amd64 ;;
+            macos-latest) mv postcard postcard-macos-arm64 ;;
+          esac
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: postcard-native-${{ matrix.os }}
+          path: apps/cli-server/build/native/nativeCompile/postcard-*
+
   # Publish the installers as an actual GitHub Release. Without this the workflow only
   # produced run-scoped artifacts: the Releases page stayed empty, and the landing page's
   # /releases/latest lookup 404'd forever, so it showed "Coming soon" no matter how many
   # tags were cut.
   publish:
     name: publish-release
-    needs: installer
+    needs: [installer, native]
     # A manual dispatch builds the installers and stops there: there is no tag to release
     # under, and `gh release create` would try to publish a release named after the branch.
     if: startsWith(github.ref, 'refs/tags/')
@@ -223,6 +275,17 @@ jobs:
         with:
           path: artifacts
           pattern: postcard-installer-*
+          merge-multiple: true
+
+      # The native binaries are a second set of assets, and they have to be fetched
+      # separately: the pattern above matches the installers only. Without this step
+      # the native job builds two binaries, uploads them, and the release ships
+      # without them -- the job would stay green and the assets would simply be
+      # missing from the release.
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          pattern: postcard-native-*
           merge-multiple: true
 
       - name: Checksum every artifact
