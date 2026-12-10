@@ -47,7 +47,7 @@ public final class HotspotLauncher {
 
     static Result attempt(Function<String[], Process> runner) {
         if (!System.getProperty("os.name", "").toLowerCase().contains("linux")) return null;
-        if (!nmcliPresent(runner)) return new Result(null, new HotspotInstructions("nmcli not present. See §9 of the design spec for manual steps."));
+        if (!nmcliPresent(runner)) return new Result(null, new HotspotInstructions("nmcli is not installed, so postcard cannot bring up a hotspot itself."));
         String ssid = "postcard-" + random(6);
         String pw = random(12);
         var iface = pickInterface();
@@ -56,7 +56,7 @@ public final class HotspotLauncher {
         Process p = runner.apply(cmd);
         boolean ok;
         try { ok = p.waitFor(15, TimeUnit.SECONDS) && p.exitValue() == 0; } catch (Exception e) { return new Result(null, new HotspotInstructions("Hotspot creation failed: " + e.getMessage())); }
-        if (!ok) return new Result(null, new HotspotInstructions("Hotspot creation failed. See §9."));
+        if (!ok) return new Result(null, new HotspotInstructions("Hotspot creation failed."));
         Inet4Address ip;
         try { ip = NetworkInterfaceSelector.selectPrimary(); }
         catch (java.net.SocketException e) { ip = null; }

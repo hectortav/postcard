@@ -77,6 +77,16 @@ class HotspotOptOutTest {
     }
 
     @Test
+    void everyPathNamesTheWayOut() {
+        // The launcher ran and failed, so its own instructions are printed. The user is
+        // still on a machine with no usable address, and naming one themselves is the
+        // one thing that always works -- so it is named here too.
+        var message = Main.noInterfaceMessage(false,
+            new HotspotLauncher.Result(null, new HotspotInstructions("Hotspot creation failed.")));
+        assertTrue(message.contains("--host"), "every path must name --host");
+    }
+
+    @Test
     void withoutAHotspotTheMessageStillSaysHowToNameAnAddress() {
         // Two ways out when there is no LAN address: connect one, or name one.
         var message = Main.noInterfaceMessage(false, null);

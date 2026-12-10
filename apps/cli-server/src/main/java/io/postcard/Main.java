@@ -292,7 +292,11 @@ public final class Main {
         if (hs == null) {
             return HotspotLauncher.unsupportedPlatformSteps().text();
         }
-        return hs.instructions().text();
+        // Whatever the launcher had to say, the way out is named at the end of it. The
+        // user is on a machine with no usable address; naming an address themselves is
+        // the one thing that always works, and it was named on the other paths but not
+        // on this one.
+        return hs.instructions().text() + "\n  Or name an address yourself with --host <addr>.";
     }
 
     /**

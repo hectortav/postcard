@@ -75,7 +75,7 @@ All notable changes to postcard are recorded here, newest first. This project fo
   phone left sitting on the file list is allowed to sleep.
 - When there is no network to serve from, macOS and Windows now get the steps for their
   own platform — Internet Sharing on macOS, Mobile hotspot on Windows — instead of the
-  same generic sentence everywhere.
+  same generic sentence everywhere, and every path names `--host` as the way out.
 - The comparison table follows the viewport instead of freezing at its first width.
 - Distinct releases produce distinctly named installers.
 
