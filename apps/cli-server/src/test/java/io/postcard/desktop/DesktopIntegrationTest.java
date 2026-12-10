@@ -2,8 +2,11 @@ package io.postcard.desktop;
 
 import org.junit.jupiter.api.Test;
 
+import java.awt.desktop.QuitHandler;
+import java.awt.desktop.QuitResponse;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -43,5 +46,43 @@ class DesktopIntegrationTest {
     @Test void rejectsNullUrl() {
         assertThrows(NullPointerException.class,
             () -> DesktopIntegration.reopenAction(null, u -> {}));
+    }
+
+    // ---------------------------------------------------------------------
+    // The quit handler, without a desktop.
+    //
+    // setQuitHandler is macOS-only, so on the headless CI runner the handler body
+    // was never executed. The handler itself is a plain lambda over a QuitResponse,
+    // which needs no display.
+    // ---------------------------------------------------------------------
+
+    @Test void quitHandlerRunsTheShutdownAndCancelsThePlatformQuit() {
+        AtomicBoolean ran = new AtomicBoolean();
+        AtomicBoolean cancelled = new AtomicBoolean();
+
+        DesktopIntegration.quitHandler(() -> ran.set(true))
+            .handleQuitRequestWith(null, new QuitResponse() {
+                @Override public void cancelQuit() { cancelled.set(true); }
+                @Override public void performQuit() { }
+            });
+
+        assertTrue(ran.get(), "the platform quit must run postcard's own shutdown");
+        assertTrue(cancelled.get(),
+            "the platform quit must be cancelled so postcard ends the process itself");
+    }
+
+    @Test void quitHandlerCancelsThePlatformQuitEvenWhenTheShutdownFails() {
+        AtomicBoolean cancelled = new AtomicBoolean();
+
+        QuitHandler handler = DesktopIntegration.quitHandler(() -> {
+            throw new IllegalStateException("shutdown failed");
+        });
+
+        assertThrows(IllegalStateException.class, () -> handler.handleQuitRequestWith(null, new QuitResponse() {
+            @Override public void cancelQuit() { cancelled.set(true); }
+            @Override public void performQuit() { }
+        }));
+        assertTrue(cancelled.get(),
+            "the platform quit must be cancelled even when the shutdown fails");
     }
 }

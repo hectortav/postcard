@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import java.awt.Desktop;
 import java.awt.desktop.AppReopenedListener;
+import java.awt.desktop.QuitHandler;
 import java.net.URI;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -79,21 +80,33 @@ public final class DesktopIntegration {
             if (!Desktop.isDesktopSupported()) return false;
             var desktop = Desktop.getDesktop();
             if (!desktop.isSupported(Desktop.Action.APP_QUIT_HANDLER)) return false;
-            desktop.setQuitHandler((e, response) -> {
-                log.info("postcard: quit requested by the desktop");
-                try {
-                    quit.run();
-                } finally {
-                    // postcard ends the process itself, once the teardown is done.
-                    response.cancelQuit();
-                }
-            });
+            desktop.setQuitHandler(quitHandler(quit));
             log.info("postcard: quit handler installed");
             return true;
         } catch (Throwable t) {
             log.info("postcard: quit handler unavailable ({})", t.getMessage());
             return false;
         }
+    }
+
+    /**
+     * The handler the platform calls when the user quits the app.
+     *
+     * <p>Split out of {@link #installQuitHandler} so the behaviour is testable where
+     * the desktop is not: {@link Desktop#setQuitHandler} is macOS-only, but the handler
+     * itself is a plain lambda over a {@link QuitResponse}, and the runner that enforces
+     * the coverage gate is headless.
+     */
+    static QuitHandler quitHandler(Runnable quit) {
+        return (e, response) -> {
+            log.info("postcard: quit requested by the desktop");
+            try {
+                quit.run();
+            } finally {
+                // postcard ends the process itself, once the teardown is done.
+                response.cancelQuit();
+            }
+        };
     }
 
     /**
