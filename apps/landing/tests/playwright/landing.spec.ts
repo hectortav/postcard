@@ -33,7 +33,10 @@ test('landing page renders all its sections', async ({ page }) => {
 
   // Download section: either three buttons (release exists) or
   // "Coming soon" + a GitHub releases link (no release).
-  const macButton = page.getByRole('link', { name: /download macos/i });
+  // Anchored: a release may also carry the native server binaries, whose own
+  // labels mention macOS and Linux too, and an unanchored pattern would match
+  // two elements and fail on strict mode.
+  const macButton = page.getByRole('link', { name: /^download macos/i });
   const comingSoon = page.getByText(/coming soon/i);
   await expect(macButton.or(comingSoon)).toBeVisible();
 

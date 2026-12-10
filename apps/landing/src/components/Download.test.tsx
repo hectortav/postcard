@@ -68,6 +68,68 @@ describe('Download', () => {
     expect(screen.getByRole('link', { name: /download linux/i })).toBeTruthy();
   });
 
+  it('offers the native server binaries alongside the installers', async () => {
+    // The release ships two kinds of asset now: the installers, and the server as
+    // one native binary for a machine with no JVM. The page has to offer both,
+    // and it has to say which is which -- the native binary is not an installer
+    // for macOS, and offering it in the installer's place would be a lie.
+    const body = {
+      tag_name: 'v0.3.0',
+      html_url: 'https://github.com/hectortav/postcard/releases/tag/v0.3.0',
+      assets: [
+        { name: 'postcard-0.3.0.dmg', browser_download_url: 'https://x/mac.dmg', size: 4_000_000 },
+        { name: 'postcard-0.3.0.msi', browser_download_url: 'https://x/win.msi', size: 3_000_000 },
+        {
+          name: 'postcard-0.3.0.deb',
+          browser_download_url: 'https://x/linux.deb',
+          size: 5_000_000,
+        },
+        {
+          name: 'postcard-macos-arm64',
+          browser_download_url: 'https://x/mac-native',
+          size: 56_000_000,
+        },
+        {
+          name: 'postcard-linux-amd64',
+          browser_download_url: 'https://x/linux-native',
+          size: 57_000_000,
+        },
+      ],
+    };
+    globalThis.fetch = vi.fn(
+      async () => new Response(JSON.stringify(body), { status: 200 }),
+    ) as unknown as typeof fetch;
+    render(<Download />);
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /macos native server binary/i })).toBeTruthy();
+    });
+    expect(screen.getByRole('link', { name: /linux native server binary/i })).toBeTruthy();
+    // The installers are still the three primary buttons.
+    expect(screen.getByRole('link', { name: /^download macos/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^download windows/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^download linux/i })).toBeTruthy();
+  });
+
+  it('offers no native binaries when the release has none', async () => {
+    // Releases cut before the native binary existed have only installers, and the
+    // row must not appear empty: it would read as a download that never works.
+    const body = {
+      tag_name: 'v0.2.0',
+      html_url: 'https://github.com/hectortav/postcard/releases/tag/v0.2.0',
+      assets: [
+        { name: 'postcard-0.2.0.dmg', browser_download_url: 'https://x/mac.dmg', size: 4_000_000 },
+      ],
+    };
+    globalThis.fetch = vi.fn(
+      async () => new Response(JSON.stringify(body), { status: 200 }),
+    ) as unknown as typeof fetch;
+    render(<Download />);
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /^download macos/i })).toBeTruthy();
+    });
+    expect(screen.queryByRole('link', { name: /native server binary/i })).toBeNull();
+  });
+
   it('shows the loading state before the fetch resolves', () => {
     let resolve: (r: Response) => void = () => {};
     globalThis.fetch = vi.fn(

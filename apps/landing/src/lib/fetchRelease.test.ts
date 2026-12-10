@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fetchLatestRelease, classifyAsset } from './fetchRelease';
+import { fetchLatestRelease, classifyAsset, classifyNativeAsset } from './fetchRelease';
 
 describe('classifyAsset', () => {
   it('maps dmg/msi/exe/appimage/deb to mac/win/win/linux/linux', () => {
@@ -21,6 +21,31 @@ describe('classifyAsset', () => {
   it('returns null for unknown extensions', () => {
     expect(classifyAsset('postcard.tar.gz')).toBeNull();
     expect(classifyAsset('README.md')).toBeNull();
+  });
+});
+
+describe('classifyNativeAsset', () => {
+  it('maps the native binary names to an OS and an architecture', () => {
+    // These are the names the release workflow gives the binaries it builds.
+    expect(classifyNativeAsset('postcard-macos-arm64')).toEqual({ os: 'mac', arch: 'arm64' });
+    expect(classifyNativeAsset('postcard-linux-amd64')).toEqual({ os: 'linux', arch: 'amd64' });
+    // Windows is accepted before the pipeline builds one, so the page does not
+    // have to change the day it does.
+    expect(classifyNativeAsset('postcard-windows-amd64')).toEqual({ os: 'win', arch: 'amd64' });
+  });
+
+  it('returns null for anything that is not a native binary', () => {
+    expect(classifyNativeAsset('postcard-0.2.0.dmg')).toBeNull();
+    expect(classifyNativeAsset('postcard.tar.gz')).toBeNull();
+    expect(classifyNativeAsset('postcard-linux-amd64.exe')).toBeNull();
+    expect(classifyNativeAsset('postcard-linux')).toBeNull();
+  });
+
+  it('does not classify the native binaries as installers', () => {
+    // The two classifiers are separate on purpose: a native binary has no
+    // extension, so the installer classifier cannot see it at all.
+    expect(classifyAsset('postcard-macos-arm64')).toBeNull();
+    expect(classifyAsset('postcard-linux-amd64')).toBeNull();
   });
 });
 
@@ -59,6 +84,41 @@ describe('fetchLatestRelease', () => {
     expect(byOs.mac?.name).toBe('postcard-0.1.0.dmg');
     expect(byOs.win?.name).toBe('postcard-1.0.msi');
     expect(byOs.linux?.name).toBe('postcard-0.1.0.AppImage');
+  });
+
+  it('keeps the native binaries, which have no extension to classify by', async () => {
+    // The native binaries used to be dropped here: they carry no extension, so
+    // the installer classifier returned null and the release assets list came
+    // back without them.
+    const body = {
+      tag_name: 'v0.3.0',
+      html_url: 'https://github.com/hectortav/postcard/releases/tag/v0.3.0',
+      assets: [
+        { name: 'postcard-0.3.0.dmg', browser_download_url: 'https://x/mac.dmg', size: 4_000_000 },
+        {
+          name: 'postcard-macos-arm64',
+          browser_download_url: 'https://x/mac-native',
+          size: 56_000_000,
+        },
+        {
+          name: 'postcard-linux-amd64',
+          browser_download_url: 'https://x/linux-native',
+          size: 57_000_000,
+        },
+      ],
+    };
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
+    const r = await fetchLatestRelease(fetchImpl as unknown as typeof fetch);
+    expect(r?.assets).toHaveLength(3);
+    const native = r!.assets.filter((a) => a.kind === 'native');
+    expect(native.map((a) => a.name)).toEqual(['postcard-macos-arm64', 'postcard-linux-amd64']);
+    expect(native[0]!.os).toBe('mac');
+    expect(native[0]!.arch).toBe('arm64');
+    expect(native[1]!.os).toBe('linux');
+    expect(native[1]!.arch).toBe('amd64');
+    // The installer and the native binary are different things, and the page
+    // must not be able to offer one in place of the other.
+    expect(r!.assets.find((a) => a.kind === 'installer')?.name).toBe('postcard-0.3.0.dmg');
   });
 
   it('throws on non-2xx responses other than 404', async () => {
