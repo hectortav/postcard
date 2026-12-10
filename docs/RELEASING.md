@@ -28,8 +28,10 @@ The tag push runs `.github/workflows/release.yml`, which:
 
 1. checks the tag against the version in `apps/cli-server/build.gradle.kts` and stops if they
    differ;
-2. checks that the tagged commit has a successful `build.yml` run and stops if it does not,
-   so a red commit cannot become a release;
+2. checks that the tagged commit's **newest** `build.yml` run succeeded, and stops if it
+   did not, so a red commit cannot become a release. The newest run is the one that
+   counts: a re-run of a failed workflow is a new run, and a run that was cancelled when
+   a newer push superseded it was never a verdict on the code;
 3. builds `.dmg`, `.msi` and `.deb` on their own runners, signing and notarizing where
    certificates are configured;
 4. publishes a GitHub Release with `SHASUMS256.txt` and the notes from the CHANGELOG section;
@@ -55,8 +57,8 @@ recreate if the repository is ever set up again.
   are deliberately _not_ set, and the reason matters: postcard pushes straight to `main`,
   and a required check that has not run yet blocks the very push that would have produced
   it. The rule would forbid pushing and still not stop a red commit from shipping. The CI
-  gate therefore lives in the release workflow instead, which refuses a tag whose commit has
-  no green `build.yml` run.
+  gate therefore lives in the release workflow instead, which refuses a tag whose newest
+  `build.yml` run is not a success.
 - **Dependabot alerts and security updates**. `.github/dependabot.yml` opens version-update
   pull requests, but alerts for known vulnerabilities are a separate switch. Settings → Code
   security.
