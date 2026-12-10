@@ -328,15 +328,22 @@ public final class Main {
         server.setNotifier(event -> notify.get().accept(event), bind.getHostAddress());
     }
 
-    /** Best-effort recursive delete; depth-first so directories empty before removal. */
-    private static void deleteTree(java.nio.file.Path root) {
+    /**
+     * Best-effort recursive delete; depth-first so directories empty before removal.
+     *
+     * <p>Package-private so it can be unit-tested: it is what removes the temporary share
+     * on the way out, and "it removed the directory" is worth pinning.
+     */
+    static void deleteTree(java.nio.file.Path root) {
         try (var walk = java.nio.file.Files.walk(root)) {
             walk.sorted((a, b) -> b.getNameCount() - a.getNameCount())
                 .forEach(p -> { try { java.nio.file.Files.deleteIfExists(p); } catch (Exception _) {} });
         } catch (Exception _) {}
     }
 
-    private static int parsePortOrZero(String p) { return p.equalsIgnoreCase("auto") ? 0 : Integer.parseInt(p); }
+    /** "auto" means any free port, which the OS picks; anything else is the port itself. */
+    static int parsePortOrZero(String p) { return p.equalsIgnoreCase("auto") ? 0 : Integer.parseInt(p); }
 
-    private static boolean isMacOs() { return System.getProperty("os.name", "").startsWith("Mac OS X"); }
+    /** Whether this is macOS, which is the only platform with the system webview. */
+    static boolean isMacOs() { return System.getProperty("os.name", "").startsWith("Mac OS X"); }
 }

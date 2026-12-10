@@ -69,6 +69,34 @@ class HotspotLauncherTest {
     }
 
     @Test
+    void theHotspotCommandIsTheOneThatIsExpected() {
+        // The command runs as root, with -n so it never waits for a password prompt on
+        // somebody's screen, and it names the interface it is using.
+        var orig = System.getProperty("os.name");
+        System.setProperty("os.name", "Linux");
+        try {
+            var seen = new java.util.ArrayList<String[]>();
+            Function<String[], Process> runner = cmd -> { seen.add(cmd); return fakeProcess(0); };
+            var r = HotspotLauncher.attempt(runner);
+            assertNotNull(r);
+            assertEquals(2, seen.size(), "which nmcli, then the hotspot itself");
+            var hotspot = seen.get(1);
+            assertEquals("sudo", hotspot[0]);
+            assertEquals("-n", hotspot[1]);
+            assertEquals("nmcli", hotspot[2]);
+            assertEquals("ifname", hotspot[6]);
+            assertEquals("ssid", hotspot[8]);
+            assertEquals("password", hotspot[10]);
+            assertTrue(hotspot[9].startsWith("postcard-"), "the network it creates is named for the app");
+            assertFalse(hotspot[7].isBlank(), "the command has to name the interface it uses");
+            assertTrue(r.instructions().text().contains("To tear down later"),
+                "postcard never tears the hotspot down itself, so it has to say how");
+        } finally {
+            System.setProperty("os.name", orig);
+        }
+    }
+
+    @Test
     void everyPlatformIsToldHowToTakeOver() {
         // Whatever the machine runs, the way out has to be named: --host. A message
         // that only explains the machine's own hotspot leaves a user on a network with
