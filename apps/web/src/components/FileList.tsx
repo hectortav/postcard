@@ -45,19 +45,28 @@ export function FileList({ files, encrypted = false, downloadKey = null, onBusyC
   // screen awake, and the file list is the only place that knows.
   const busy = progress.phase === 'working';
   const busyRef = useRef(false);
+  // The parent's callback is read through a ref. A new function identity on every
+  // render must not re-fire the report: the report is about the download, not about
+  // who is listening, and a parent that passes an inline arrow would otherwise be
+  // told "idle" again on every progress tick. Effects run in declaration order, so
+  // the one that puts the current callback in place runs before the report below.
+  const reportRef = useRef(onBusyChange);
+  useEffect(() => {
+    reportRef.current = onBusyChange;
+  }, [onBusyChange]);
 
   useEffect(() => {
     busyRef.current = busy;
-    onBusyChange?.(busy);
-  }, [busy, onBusyChange]);
+    reportRef.current?.(busy);
+  }, [busy]);
 
   useEffect(() => {
     // Going away mid-download -- switching tabs -- must not leave the screen held awake
     // for a transfer that is no longer on screen.
     return () => {
-      if (busyRef.current) onBusyChange?.(false);
+      if (busyRef.current) reportRef.current?.(false);
     };
-  }, [onBusyChange]);
+  }, []);
 
   const start = useCallback(
     async (file: FileEntry) => {

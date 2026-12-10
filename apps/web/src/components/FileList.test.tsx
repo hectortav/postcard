@@ -143,7 +143,8 @@ describe('FileList', () => {
     it('reports when a download is running and when it is over', async () => {
       // The page holds the screen awake for the length of the transfer. It has to be
       // told when that starts and stops, or the lock is either never taken or never
-      // given back.
+      // given back. The whole sequence is checked, because "contains false" is already
+      // true at mount and would pass even if the end of the download went unreported.
       serveEncrypted();
       const busy: boolean[] = [];
       const { getByRole } = render(
@@ -158,8 +159,7 @@ describe('FileList', () => {
       );
       fireEvent.click(getByRole('button', { name: /secret\.txt/ }));
 
-      await waitFor(() => expect(busy).toContain(true));
-      await waitFor(() => expect(busy).toContain(false));
+      await waitFor(() => expect(busy).toEqual([false, true, false]));
     });
   });
 });
