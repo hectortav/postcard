@@ -16,10 +16,15 @@ To sign locally, put a Developer ID Application certificate in your keychain and
 Then notarize and staple:
 
 ```bash
-xcrun notarytool submit build/dist/installer/postcard-0.1.0.dmg \
+# The installer is named after the project version, so match it by shape: a version
+# written into this file goes stale on the next release and then points at a file
+# that does not exist.
+dmg=$(ls build/dist/installer/postcard-*.dmg)
+
+xcrun notarytool submit "$dmg" \
   --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
-xcrun stapler staple build/dist/installer/postcard-0.1.0.dmg
-spctl -a -vv -t install build/dist/installer/postcard-0.1.0.dmg   # expect: accepted
+xcrun stapler staple "$dmg"
+spctl -a -vv -t install "$dmg"   # expect: accepted
 ```
 
 In CI the same identity comes from repository secrets; see the `installer` job in
