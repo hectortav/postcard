@@ -65,6 +65,12 @@ tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJ
 //   are at 0–36% individually. Raise the bundle floor to 0.90 in a follow-up
 //   phase that first backfills unit tests for the under-covered packages).
 //
+//   The floor below has since been raised twice: to 0.68 when the route,
+//   command-line, file-store and websocket tests landed, and to 0.78 when the
+//   data routes, the helpers around main() and the hotspot launcher were
+//   covered. The route handlers were only ever exercised by the Playwright
+//   suite, which runs in a different JVM, so the gate never saw them.
+//
 // The security 100% rule excludes the two unreachable `catch
 // (NoSuchAlgorithmException)` blocks in `PinSecurityEngine` (static
 // initializer + `sha256Digest`). SHA-256 and PBKDF2-HMAC-SHA256 are
@@ -108,17 +114,19 @@ tasks.jacocoTestReport {
 
 tasks.jacocoTestCoverageVerification {
     violationRules {
-        // Raised from 0.50 as the route, command-line, file-store and websocket tests landed.
+        // Raised from 0.50 as the route, command-line, file-store and websocket tests landed,
+        // and again from 0.68 when the data routes, the helpers around main() and the hotspot
+        // launcher were covered.
         //
         // The number is what the headless CI runner measures, not what a developer machine
         // reports. SystemTrayControllerTest skips itself when java.awt.SystemTray is
         // unsupported, which is always true on the Linux runner that enforces this gate, so
-        // CI sees 0.69 where macOS sees 0.73. Setting the floor from the local figure made
-        // the gate fail on the only machine that runs it.
+        // CI sees less than macOS does. The floor is set from the CI figure with a margin
+        // under it: 0.78 lines and 0.70 branches against 0.80 and 0.73 measured.
         rule {
             limit {
                 counter = "LINE"
-                minimum = "0.68".toBigDecimal()
+                minimum = "0.78".toBigDecimal()
             }
             element = "BUNDLE"
         }
@@ -127,7 +135,7 @@ tasks.jacocoTestCoverageVerification {
         rule {
             limit {
                 counter = "BRANCH"
-                minimum = "0.57".toBigDecimal()
+                minimum = "0.70".toBigDecimal()
             }
             element = "BUNDLE"
         }
