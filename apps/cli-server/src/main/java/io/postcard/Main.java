@@ -158,7 +158,12 @@ public final class Main {
         // let that finish instead of calling System.exit, which blocks forever mid-shutdown.
         final var shuttingDown = new java.util.concurrent.atomic.AtomicBoolean();
 
-        if (!opts.headless) {
+        if (!opts.headless && !BuildTime.NO_DESKTOP) {
+            // The desktop is compiled out of the GraalVM native image (see BuildTime),
+            // so everything below this line -- the tray, the dashboard window, the
+            // embedded Chromium -- is dead code in that build and never becomes part of
+            // the binary. The server above it is the whole product there.
+            //
             // Quitting is a two-party affair once Chromium is in the process: the JVM may not
             // exit until CEF says it is done, or its helper processes are orphaned and crash.
             // Teardown runs on its own thread because the event thread is the one CEF shuts
@@ -257,6 +262,12 @@ public final class Main {
                 Runtime.getRuntime().addShutdownHook(new Thread(cleanup, "postcard-shutdown"));
             }
         } else {
+            if (BuildTime.NO_DESKTOP) {
+                // The native image has no windowing stack, so the server is the whole
+                // product there. Saying so is the difference between "the tray did not
+                // appear" and "this build has no tray".
+                log.info("postcard: this build has no desktop; running as a server");
+            }
             Runtime.getRuntime().addShutdownHook(new Thread(cleanup, "postcard-shutdown"));
         }
     }
