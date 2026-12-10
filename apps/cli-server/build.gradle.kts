@@ -65,11 +65,14 @@ tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJ
 //   are at 0–36% individually. Raise the bundle floor to 0.90 in a follow-up
 //   phase that first backfills unit tests for the under-covered packages).
 //
-//   The floor below has since been raised twice: to 0.68 when the route,
-//   command-line, file-store and websocket tests landed, and again when the
-//   data routes, the helpers around main() and the hotspot launcher were
-//   covered. The route handlers were only ever exercised by the Playwright
-//   suite, which runs in a different JVM, so the gate never saw them.
+//   The floor below has since been raised three times: to 0.68 when the route,
+//   command-line, file-store and websocket tests landed, to 0.76 when the data
+//   routes, the helpers around main() and the hotspot launcher were covered
+//   (that step took the number from the wrong counter and was corrected), and
+//   to 0.80 once the windowing shells came out of the measurement and the figure
+//   stopped depending on whether the machine has a display. The route handlers
+//   were only ever exercised by the Playwright suite, which runs in a different
+//   JVM, so the gate never saw them.
 //
 // The security 100% rule excludes the two unreachable `catch
 // (NoSuchAlgorithmException)` blocks in `PinSecurityEngine` (static
@@ -129,30 +132,32 @@ tasks.jacocoTestCoverageVerification {
         // and again from 0.68 when the data routes, the helpers around main() and the hotspot
         // launcher were covered.
         //
-        // The number is what the headless CI runner measures with the LINE counter.
-        // SystemTrayControllerTest skips itself when java.awt.SystemTray is unsupported,
-        // which is always true on the Linux runner that enforces this gate, so CI sees
-        // less than macOS does: 994 of 1295 lines (0.7676) and 491 of 682 branches
-        // (0.7199) against 1031 and 495 on a developer machine.
+        // The number is what the headless CI runner measures with the LINE counter. The
+        // windowing shells are excluded, so the runner and a developer machine now read the
+        // same figure: 992 of 1221 lines (0.8124) and 486 of 666 branches (0.7297) headless,
+        // 993 and 487 on a machine with a tray. Before the shells were excluded the runner
+        // read 0.7676 and a developer machine 0.7961 -- which is how a floor set from one
+        // machine could fail on the other.
         //
         // An earlier floor of 0.78 was set from the percentage the HTML report prints
         // (78% covered). That percentage is the INSTRUCTION counter, not the LINE
         // counter this rule measures, so the gate was asking for more lines than the
-        // runner has ever covered. The floor is now the CI figure with a margin under
-        // it, and it is raised again whenever the measured figure moves.
+        // runner has ever covered. The floor is now the measured figure with a margin
+        // under it -- about fifteen lines and thirteen branches -- and it is raised
+        // again whenever the measured figure moves.
         rule {
             limit {
                 counter = "LINE"
-                minimum = "0.76".toBigDecimal()
+                minimum = "0.80".toBigDecimal()
             }
             element = "BUNDLE"
         }
-        // Same reasoning as the line gate above: headless CI measures lower than a developer
-        // machine because the tray tests skip themselves there.
+        // Same reasoning as the line gate above: the same measured figure, with a margin
+        // of about thirteen branches.
         rule {
             limit {
                 counter = "BRANCH"
-                minimum = "0.70".toBigDecimal()
+                minimum = "0.71".toBigDecimal()
             }
             element = "BUNDLE"
         }
