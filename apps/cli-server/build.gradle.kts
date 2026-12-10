@@ -90,6 +90,17 @@ val coverageExclusions = listOf(
     // they delegate to (WebviewPolicy, WebviewNatives, DownloadTarget) are pure and covered.
     "io/postcard/desktop/SystemWebviewDashboard*",
     "io/postcard/desktop/MacWebview*",
+    // Same thin-shell rationale as EmbeddedDashboard: the tray icon and the desktop
+    // handlers need a display. A PopupMenu cannot even be constructed in a headless JVM
+    // (java.awt.MenuComponent's constructor calls GraphicsEnvironment.checkHeadless), so
+    // the runner that enforces this gate can never execute them. Everything decidable in
+    // them was pushed out into TrayMenu and DesktopActions, which are plain data and
+    // fully covered -- excluding the shells keeps the gate honest rather than lowering
+    // the threshold to accommodate them. Excluding them also makes the measurement the
+    // same on every machine: without this, a developer with a tray reads about three
+    // points higher than the runner does.
+    "io/postcard/desktop/SystemTrayController*",
+    "io/postcard/desktop/DesktopIntegration*",
     "io/postcard/tools/**",
     // Dev-only, and a thin shell over HttpClient in exactly the sense above: the envelope format
     // (SpotlightEnvelope) and the opt-in rule (SpotlightAppender.resolveEndpoint) are pure and
