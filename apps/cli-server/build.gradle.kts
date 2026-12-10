@@ -3,6 +3,7 @@ plugins {
     application
     jacoco
     id("com.gradleup.shadow") version "9.6.1"
+    id("org.graalvm.buildtools.native") version "1.1.21"
 }
 
 group = "io.postcard"
@@ -52,6 +53,42 @@ tasks.withType<Test>().configureEach {
 tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar") {
     archiveClassifier.set("all")
     mergeServiceFiles()
+}
+
+// ---------------------------------------------------------------------------
+// The backend as one native binary.
+//
+// The desktop app ships as a jpackage installer: the tray icon is AWT and the
+// dashboard window is a native webview, and neither can exist in a native image.
+// This target builds the other half of the product -- the server itself, on a
+// machine with no JVM -- for the boxes that have none: a home server, a NAS, a
+// container. There, `postcard --headless` is the whole product.
+//
+// The desktop code is compiled out of the image rather than carried into it (see
+// io.postcard.BuildTime), so the binary carries no windowing stack and no Chromium.
+// ---------------------------------------------------------------------------
+graalvmNative {
+    binaries {
+        named("main") {
+            imageName.set("postcard")
+            buildArgs.addAll(
+                // A native image that cannot run is worse than no native image.
+                "--no-fallback",
+                // The flag that compiles the desktop out of the image.
+                "-Dpostcard.no.desktop=true",
+                // The class that reads it has to be set up while the image is built, or
+                // the flag is read at run time, where it is not set, and the binary
+                // would try to open a tray icon it has no windowing stack for.
+                "--initialize-at-build-time=io.postcard.BuildTime",
+                // logback configures itself from its own configuration on the
+                // classpath and its appenders do their own class loading; it cannot
+                // be set up while the image is being built.
+                "--initialize-at-run-time=ch.qos.logback,org.slf4j",
+                // A stack trace from a native image is worth reading.
+                "-H:+ReportExceptionStackTraces",
+            )
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -133,11 +170,11 @@ tasks.jacocoTestCoverageVerification {
         // launcher were covered.
         //
         // The number is what the headless CI runner measures with the LINE counter. The
-        // windowing shells are excluded, so the runner and a developer machine now read the
-        // same figure: 992 of 1221 lines (0.8124) and 486 of 666 branches (0.7297) headless,
-        // 993 and 487 on a machine with a tray. Before the shells were excluded the runner
-        // read 0.7676 and a developer machine 0.7961 -- which is how a floor set from one
-        // machine could fail on the other.
+        // windowing shells are excluded, so the runner and a developer machine read the
+        // same figure: 993 of 1224 lines (0.8113) and 487 of 670 branches (0.7269), on a
+        // headless runner and on a machine with a tray alike. Before the shells were
+        // excluded the runner read 0.7676 and a developer machine 0.7961 -- which is how
+        // a floor set from one machine could fail on the other.
         //
         // An earlier floor of 0.78 was set from the percentage the HTML report prints
         // (78% covered). That percentage is the INSTRUCTION counter, not the LINE
@@ -179,13 +216,20 @@ tasks.jacocoTestCoverageVerification {
 // matching the plan's "CI fails if any threshold drops" rule.
 tasks.named("check") { dependsOn("jacocoTestCoverageVerification") }
 
-// The GraalVM native-image target is gone. It never produced a working binary: the classpath
-// web bundle is not embedded without an explicit resource declaration, so the dashboard would
-// have 404'd, and Jetty, Javalin, Jackson and logback all need reflection metadata that was
-// never generated. AWT (tray, notifications) and the JNI webview cannot work in a native
-// image at all, so even a fixed build would have been headless-only. CI compiled it on two
-// runners every push, uploaded a binary missing the shared libraries it needs to start, and
-// never ran it. The shipped artifacts are the jpackage installers and the shadow jar.
+// The GraalVM native-image target was removed once and is back. It never produced a
+// working binary: the classpath web bundle is not embedded without an explicit
+// resource declaration, so the dashboard would have 404'd, and Jetty, Javalin, Jackson
+// and logback all need reflection metadata that was never generated. AWT (tray,
+// notifications) and the JNI webview cannot work in a native image at all, so even a
+// fixed build would have been headless-only.
+//
+// What changed is the two things that made it unfixable. The resources and the
+// reflection metadata are now declared, from the tracing agent's own output rather
+// than by hand, and the desktop is compiled out of the image instead of being
+// carried into it (see io.postcard.BuildTime) -- which is what makes the image
+// headless by construction rather than by luck. The shipped artifacts are still
+// the jpackage installers and the shadow jar; the native binary is a fourth one,
+// for the machines that have no JVM to run any of them.
 
 // Build the web bundle before any artifact that needs the resources.
 // The Gradle project root is apps/cli-server; pnpm must run from the monorepo root
@@ -204,6 +248,11 @@ val buildWeb = tasks.register<Exec>("buildWeb") {
     commandLine(pnpmCmd, "--filter", "@postcard/web", "build")
 }
 tasks.named("compileJava") { dependsOn(buildWeb) }
+// The dashboard bundle is served from the classpath, so it has to be in the image.
+// Declared here rather than next to the native target above, because `buildWeb` is
+// what it depends on and a dependency on a property that is declared further down
+// the file is a forward reference that reads as a mistake.
+tasks.named("nativeCompile") { dependsOn(buildWeb) }
 // The version --version prints comes from the Gradle version, not a literal in an annotation,
 // so a release cannot ship a binary that disagrees with its own tag.
 val generateVersionResource by tasks.registering {
