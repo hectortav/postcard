@@ -1,0 +1,46 @@
+name: deploy landing page
+
+# The landing page is normally published by the release workflow when a `v*.*.*` tag is
+# pushed, because the page offers that release's installers. This workflow is the other
+# case: a fix to the site itself, which should be live before the next release. It
+# touches nothing but the site -- no installer is built and no release is published.
+#
+# It is manual on purpose. The page is part of a release, so publishing it on every
+# push to main would put the site ahead of the release it describes.
+on:
+  workflow_dispatch:
+
+permissions:
+  # Declaring any permission zeroes the rest, so checkout needs contents: read
+  # spelled out even though it is a default elsewhere.
+  contents: read
+  pages: write
+  id-token: write
+
+# The same group as the release workflow's Pages job. Two deployments of the same site
+# cannot run at once, and a failed one leaves the site on the older build.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy-landing-page
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @postcard/landing build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/landing/dist
+      - id: deployment
+        uses: actions/deploy-pages@v5

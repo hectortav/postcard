@@ -118,6 +118,11 @@ including what to check afterwards, is in [`docs/RELEASING.md`](docs/RELEASING.m
 The release notes come from that CHANGELOG section when it exists, and from the
 commit list otherwise.
 
+The landing page travels with the release, because it offers that release's
+installers. A fix to the page itself does not have to wait for one: the
+`deploy-landing-page` workflow publishes the site on its own, and changes nothing
+else — no installer, no release.
+
 ## Debugging with Spotlight
 
 [Spotlight](https://spotlightjs.com) is Sentry's local-only debugger: a sidecar on `:8969` that

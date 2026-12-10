@@ -240,6 +240,12 @@ jobs:
     name: deploy-landing-page
     needs: publish
     runs-on: ubuntu-latest
+    # The same group the standalone landing-page workflow uses. Two deployments of the
+    # same site cannot run at once, and the loser of that race leaves the site on the
+    # older build.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       # Declaring any permission zeroes the rest, so checkout needs contents: read
       # spelled out here even though it is a default elsewhere.
