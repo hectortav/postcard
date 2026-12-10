@@ -373,7 +373,17 @@ public final class Server {
             long limit = opts.maxUploadMiB == null ? Long.MAX_VALUE : opts.maxUploadMiB * 1024L * 1024L;
             long contentLength = ctx.req().getContentLengthLong();
             if (contentLength > limit) { ctx.status(413).json(java.util.Map.of("error", "upload_too_large", "limitBytes", limit)); return; }
-            var f = ctx.uploadedFile("file");
+            io.javalin.http.UploadedFile f;
+            try {
+                f = ctx.uploadedFile("file");
+            } catch (IllegalStateException e) {
+                // Jetty refuses a malformed multipart -- a control character in a part
+                // header, say -- by throwing. That is the client's mistake, not the
+                // server's: it must not become a 500 with a stack trace in the log, and
+                // nothing may be written either way.
+                ctx.status(400).json(java.util.Map.of("error", "invalid_upload"));
+                return;
+            }
             if (f == null) { ctx.status(400).json(java.util.Map.of("error", "missing_file")); return; }
             if (f.filename() != null && f.filename().codePoints().anyMatch(cp -> cp < 0x20)) { ctx.status(400).json(java.util.Map.of("error", "invalid_filename")); return; }
             var tmp = java.nio.file.Files.createTempFile(uploadSpoolDir(), "up-", ".bin");
