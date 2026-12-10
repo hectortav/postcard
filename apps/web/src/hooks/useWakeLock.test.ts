@@ -145,6 +145,55 @@ describe('useWakeLock', () => {
     expect(req).not.toHaveBeenCalled();
   });
 
+  it('does not ask twice while the first request is still pending', async () => {
+    // Two requests would leave the first sentinel orphaned: the second answer
+    // overwrites the pointer and the first is never released, so the screen stays awake
+    // forever with nothing to show for it.
+    let answer: (s: WakeLockSentinel) => void = () => {};
+    const req = vi
+      .fn()
+      .mockImplementation(() => new Promise<WakeLockSentinel>((r) => (answer = r)));
+    setWakeLock({ request: req });
+    const { unmount } = renderHook(() => useWakeLock(true));
+    await act(async () => {});
+    expect(req).toHaveBeenCalledTimes(1);
+
+    setVisibility('visible');
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(req).toHaveBeenCalledTimes(1);
+
+    const release = vi.fn().mockResolvedValue(undefined);
+    answer({ ...makeSentinel(), release } as unknown as WakeLockSentinel);
+    await act(async () => {});
+    unmount();
+    expect(release).toHaveBeenCalled();
+  });
+
+  it('takes the lock again when the browser drops it while the page is in front', async () => {
+    // The sentinel announces the release. If the page is visible the lock is asked for
+    // again straight away; if it is hidden, the tab becoming visible again does it.
+    let onRelease: (() => void) | null = null;
+    const sentinel = {
+      ...makeSentinel(),
+      addEventListener: (type: string, fn: () => void) => {
+        if (type === 'release') onRelease = fn;
+      },
+    } as unknown as WakeLockSentinel;
+    const req = vi.fn().mockResolvedValue(sentinel);
+    setWakeLock({ request: req });
+    renderHook(() => useWakeLock(true));
+    await act(async () => {});
+    expect(req).toHaveBeenCalledTimes(1);
+
+    setVisibility('visible');
+    await act(async () => {
+      onRelease?.();
+    });
+    expect(req).toHaveBeenCalledTimes(2);
+  });
+
   it('releases the lock and unsubscribes on unmount', async () => {
     const release = vi.fn().mockResolvedValue(undefined);
     const sentinel = { ...makeSentinel(), release } as unknown as WakeLockSentinel;
