@@ -5,7 +5,6 @@ import org.slf4j.LoggerFactory;
 
 import java.awt.Desktop;
 import java.awt.desktop.AppReopenedListener;
-import java.awt.desktop.QuitHandler;
 import java.net.URI;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -25,6 +24,10 @@ import java.util.function.Consumer;
  * do not deliver the event ({@code APP_EVENT_REOPENED} is unsupported there) and the installer
  * reports {@code false} rather than failing — on those platforms relaunching the executable
  * starts a fresh process, which is already the correct behaviour.
+ *
+ * <p>Everything here is the platform shell. The behaviour it registers lives in
+ * {@link DesktopActions}, which touches no AWT and is covered on every machine; this class
+ * cannot run on a headless build machine and is excluded from the coverage gate.
  */
 public final class DesktopIntegration {
     private static final Logger log = LoggerFactory.getLogger(DesktopIntegration.class);
@@ -38,27 +41,6 @@ public final class DesktopIntegration {
         } catch (Exception e) {
             log.info("postcard: could not open a browser for {} ({})", io.postcard.util.Urls.redactFragment(url), e.getMessage());
         }
-    }
-
-    /**
-     * The action to run when the app is reopened. Split out from
-     * {@link #installReopenHandler} so it is testable without an AWT desktop: the listener
-     * registration is platform-gated, but the behaviour it triggers is not.
-     *
-     * <p>A failing opener is swallowed — a browser that refuses to launch must never take
-     * down a running file server.
-     */
-    public static Runnable reopenAction(String url, Consumer<String> opener) {
-        Objects.requireNonNull(url, "url");
-        Objects.requireNonNull(opener, "opener");
-        return () -> {
-            log.info("postcard: reopened, re-opening {}", io.postcard.util.Urls.redactFragment(url));
-            try {
-                opener.accept(url);
-            } catch (RuntimeException e) {
-                log.info("postcard: reopen could not open a browser ({})", e.getMessage());
-            }
-        };
     }
 
     /**
@@ -80,33 +62,13 @@ public final class DesktopIntegration {
             if (!Desktop.isDesktopSupported()) return false;
             var desktop = Desktop.getDesktop();
             if (!desktop.isSupported(Desktop.Action.APP_QUIT_HANDLER)) return false;
-            desktop.setQuitHandler(quitHandler(quit));
+            desktop.setQuitHandler(DesktopActions.quitHandler(quit));
             log.info("postcard: quit handler installed");
             return true;
         } catch (Throwable t) {
             log.info("postcard: quit handler unavailable ({})", t.getMessage());
             return false;
         }
-    }
-
-    /**
-     * The handler the platform calls when the user quits the app.
-     *
-     * <p>Split out of {@link #installQuitHandler} so the behaviour is testable where
-     * the desktop is not: {@link Desktop#setQuitHandler} is macOS-only, but the handler
-     * itself is a plain lambda over a {@link QuitResponse}, and the runner that enforces
-     * the coverage gate is headless.
-     */
-    static QuitHandler quitHandler(Runnable quit) {
-        return (e, response) -> {
-            log.info("postcard: quit requested by the desktop");
-            try {
-                quit.run();
-            } finally {
-                // postcard ends the process itself, once the teardown is done.
-                response.cancelQuit();
-            }
-        };
     }
 
     /**
@@ -117,7 +79,7 @@ public final class DesktopIntegration {
      *         can invoke it unguarded.
      */
     public static boolean installReopenHandler(String url, Consumer<String> opener) {
-        var action = reopenAction(url, opener);
+        var action = DesktopActions.reopenAction(url, opener);
         try {
             if (!Desktop.isDesktopSupported()) return false;
             var desktop = Desktop.getDesktop();
