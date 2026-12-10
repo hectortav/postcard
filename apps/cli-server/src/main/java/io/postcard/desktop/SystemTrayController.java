@@ -100,30 +100,42 @@ public final class SystemTrayController {
         icon.setToolTip(shown);
         icon.setImageAutoSize(true);
 
-        PopupMenu menu = new PopupMenu();
-
-        MenuItem open = new MenuItem("Open Dashboard");
-        open.addActionListener((ActionEvent e) -> {
-            log.info("postcard tray: open dashboard requested");
-            if (onOpen != null) onOpen.run();
-        });
-        menu.add(open);
-
-        MenuItem copy = new MenuItem("Copy Local URL");
-        copy.addActionListener((ActionEvent e) -> copyUrl(url));
-        menu.add(copy);
-
-        menu.addSeparator();
-
-        MenuItem quit = new MenuItem("Quit");
-        quit.addActionListener((ActionEvent e) -> {
-            log.info("postcard tray: quit requested");
-            if (onQuit != null) onQuit.run();
-        });
-        menu.add(quit);
+        PopupMenu menu = buildMenu(url, onOpen, onQuit);
 
         icon.setPopupMenu(menu);
         return icon;
+    }
+
+    /**
+     * Build the postcard popup menu: Open Dashboard, Copy Local URL, separator, Quit.
+     *
+     * <p>The menu itself is {@link TrayMenu}, which is plain data and can be tested
+     * anywhere; this method only turns it into AWT objects, which need a display.
+     */
+    static PopupMenu buildMenu(String url, Runnable onOpen, Runnable onQuit) {
+        PopupMenu menu = new PopupMenu();
+
+        for (TrayMenu.Entry entry : TrayMenu.entries(
+            () -> {
+                log.info("postcard tray: open dashboard requested");
+                if (onOpen != null) onOpen.run();
+            },
+            () -> copyUrl(url),
+            () -> {
+                log.info("postcard tray: quit requested");
+                if (onQuit != null) onQuit.run();
+            })) {
+            switch (entry) {
+                case TrayMenu.Entry.Item item -> {
+                    MenuItem awtItem = new MenuItem(item.label());
+                    awtItem.addActionListener((ActionEvent e) -> item.action().run());
+                    menu.add(awtItem);
+                }
+                case TrayMenu.Entry.Separator ignored -> menu.addSeparator();
+            }
+        }
+
+        return menu;
     }
 
     private static void copyUrl(String url) {
