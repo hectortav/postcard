@@ -152,24 +152,29 @@ export async function fetchLatestRelease(
   const data = (await res.json()) as GitHubRelease;
   const assets: ReleaseAsset[] = [];
   for (const a of data.assets ?? []) {
-    const os = classifyAsset(a.name);
-    if (os) {
+    // The native binaries are classified first. The Windows one is called
+    // `postcard-windows-amd64.exe`, and the installer classifier answers `win`
+    // to anything ending in `.exe` -- so classifying the installers first filed
+    // the native binary as a Windows installer, and the page never offered it.
+    // The two patterns cannot both match: the native one is anchored on
+    // `postcard-<os>-<arch>`.
+    const native = classifyNativeAsset(a.name);
+    if (native) {
       assets.push({
-        os,
-        kind: 'installer',
+        os: native.os,
+        kind: 'native',
+        arch: native.arch,
         name: a.name,
         url: a.browser_download_url,
         size: a.size,
       });
       continue;
     }
-    // The native binaries have no extension, so they need the second classifier.
-    const native = classifyNativeAsset(a.name);
-    if (!native) continue;
+    const os = classifyAsset(a.name);
+    if (!os) continue;
     assets.push({
-      os: native.os,
-      kind: 'native',
-      arch: native.arch,
+      os,
+      kind: 'installer',
       name: a.name,
       url: a.browser_download_url,
       size: a.size,
