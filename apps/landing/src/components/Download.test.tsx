@@ -62,10 +62,10 @@ describe('Download', () => {
     ) as unknown as typeof fetch;
     render(<Download />);
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: /download macos/i })).toBeTruthy();
+      expect(screen.getByRole('link', { name: /^download macos/i })).toBeTruthy();
     });
-    expect(screen.getByRole('link', { name: /download windows/i })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /download linux/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^download windows/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^download linux/i })).toBeTruthy();
   });
 
   it('offers the native server binaries alongside the installers', async () => {
