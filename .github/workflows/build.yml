@@ -453,7 +453,10 @@ jobs:
     # The backend as one native binary: the whole product on a machine that has no
     # JVM. The desktop app ships as an installer; this is the other half of it.
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    # An hour, because the image is compiled and the macOS runner has three
+    # cores: it took eight minutes there against one and a half on the Linux
+    # runner. A timeout is a failed job, and a failed job is a red build.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -470,6 +473,17 @@ jobs:
           distribution: 'graalvm-community'
           java-version: '25'
           github-token: ${{ secrets.GITHUB_TOKEN }}
+          # A build report in the job summary, so a failed image build leaves
+          # something to read behind it.
+          native-image-job-reports: 'true'
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/cli-server/**/*.kts', 'apps/cli-server/gradle/libs.versions.toml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - name: Build the native image
         run: cd apps/cli-server && ./gradlew nativeCompile
