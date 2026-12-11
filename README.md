@@ -124,8 +124,9 @@ dashboard and answers the API. Those are the two things a native image most
 easily loses: the dashboard bundle is a resource rather than code, and the file
 list is reflected over rather than called.
 
-Every release ships the two native binaries as release assets alongside the
-installers: `postcard-linux-amd64` and `postcard-macos-arm64`.
+Every release ships the native binaries as release assets alongside the
+installers: `postcard-linux-amd64`, `postcard-macos-arm64` and
+`postcard-windows-amd64.exe`.
 
 ## Release workflow
 
