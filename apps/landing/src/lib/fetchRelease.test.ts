@@ -32,6 +32,12 @@ describe('classifyNativeAsset', () => {
     // Windows is accepted before the pipeline builds one, so the page does not
     // have to change the day it does.
     expect(classifyNativeAsset('postcard-windows-amd64')).toEqual({ os: 'win', arch: 'amd64' });
+    // On Windows the binary keeps the extension it was built with, and the
+    // extension is not part of its identity.
+    expect(classifyNativeAsset('postcard-windows-amd64.exe')).toEqual({
+      os: 'win',
+      arch: 'amd64',
+    });
   });
 
   it('returns null for anything that is not a native binary', () => {
@@ -40,7 +46,6 @@ describe('classifyNativeAsset', () => {
     expect(classifyNativeAsset('postcard-linux-amd64.exe')).toBeNull();
     expect(classifyNativeAsset('postcard-linux')).toBeNull();
   });
-
   it('does not classify the native binaries as installers', () => {
     // The two classifiers are separate on purpose: a native binary has no
     // extension, so the installer classifier cannot see it at all.
