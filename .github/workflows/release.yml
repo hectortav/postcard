@@ -222,7 +222,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
 
@@ -254,13 +254,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Build the native image
+        # No shell override: on Windows the runner's default shell resolves
+        # `./gradlew` to gradlew.bat, which is the one that understands the
+        # Windows JAVA_HOME the GraalVM step sets.
         run: cd apps/cli-server && ./gradlew nativeCompile
 
       - name: Check the binary serves the dashboard and the API
         # An image that builds is not an image that runs. The dashboard bundle is a
         # resource and the file list is reflected over; both are easy to lose in a
         # native image and impossible to notice until a user opens the app.
-        run: ./scripts/smoke-native.sh apps/cli-server/build/native/nativeCompile/postcard
+        #
+        # The binary is `postcard` on unix and `postcard.exe` on Windows.
+        shell: bash
+        run: |
+          binary=apps/cli-server/build/native/nativeCompile/postcard
+          [ -f "$binary.exe" ] && binary="$binary.exe"
+          ./scripts/smoke-native.sh "$binary"
 
       - name: Name the binary for its platform
         # Two platforms, one file name: the release needs both, and the publisher
@@ -270,11 +279,13 @@ jobs:
         # because a label is not an architecture. `macos-latest` is arm64 today,
         # and a name that still claims arm64 when it stops being true hands a user
         # a binary their CPU cannot run.
+        shell: bash
         run: |
           cd apps/cli-server/build/native/nativeCompile
           case "$(uname -s)" in
             Darwin) os=macos ;;
             Linux) os=linux ;;
+            MINGW*|MSYS*|CYGWIN*) os=windows ;;
             *) echo "::error::Unknown platform $(uname -s)"; exit 1 ;;
           esac
           case "$(uname -m)" in
@@ -282,7 +293,11 @@ jobs:
             arm64|aarch64) arch=arm64 ;;
             *) echo "::error::Unknown architecture $(uname -m)"; exit 1 ;;
           esac
-          mv postcard "postcard-$os-$arch"
+          # native-image writes `postcard` on unix and `postcard.exe` on Windows,
+          # and the release keeps whichever it was built with.
+          ext=""
+          [ -f postcard.exe ] && ext=".exe"
+          mv "postcard$ext" "postcard-$os-$arch$ext"
 
       - uses: actions/upload-artifact@v7
         with:
