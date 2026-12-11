@@ -71,7 +71,10 @@ export function classifyAsset(name: string): OsId | null {
  * change the day it does.
  */
 const NATIVE_OS: Record<string, OsId> = { macos: 'mac', linux: 'linux', windows: 'win' };
-const NATIVE_NAME = /^postcard-(?<os>macos|linux|windows)-(?<arch>amd64|arm64)$/i;
+// The binary is `postcard` on unix and `postcard.exe` on Windows, and the release
+// keeps whichever extension it was built with, so the name may or may not carry
+// one. The extension is not part of the identity: the OS and the CPU are.
+const NATIVE_NAME = /^postcard-(?<os>macos|linux|windows)-(?<arch>amd64|arm64)(\.(?<ext>exe))?$/i;
 
 /** The OS and architecture of a native binary, or null when the name is not one. */
 export function classifyNativeAsset(name: string): { os: OsId; arch: string } | null {
@@ -81,6 +84,9 @@ export function classifyNativeAsset(name: string): { os: OsId; arch: string } | 
   if (!os || !arch) return null;
   const platform = NATIVE_OS[os.toLowerCase()];
   if (!platform) return null;
+  // Only Windows ships an .exe. A linux binary with one is a mistake, not a
+  // download, and offering it would hand a user something they cannot run.
+  if (m.groups?.ext && platform !== 'win') return null;
   return { os: platform, arch: arch.toLowerCase() };
 }
 
