@@ -126,6 +126,34 @@ describe('fetchLatestRelease', () => {
     expect(r!.assets.find((a) => a.kind === 'installer')?.name).toBe('postcard-0.3.0.dmg');
   });
 
+  it('does not mistake the Windows native binary for a Windows installer', async () => {
+    // The Windows native binary is called `postcard-windows-amd64.exe`, and the
+    // installer classifier answers `win` to anything ending in `.exe`. Classifying
+    // the installers first therefore filed the native binary as an installer,
+    // and the page showed two native binaries instead of three -- with the
+    // Windows one missing entirely.
+    const body = {
+      tag_name: 'v0.4.0',
+      html_url: 'https://github.com/hectortav/postcard/releases/tag/v0.4.0',
+      assets: [
+        { name: 'postcard-0.4.0.msi', browser_download_url: 'https://x/win.msi', size: 3_000_000 },
+        {
+          name: 'postcard-windows-amd64.exe',
+          browser_download_url: 'https://x/win-native',
+          size: 59_000_000,
+        },
+      ],
+    };
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
+    const r = await fetchLatestRelease(fetchImpl as unknown as typeof fetch);
+    const installers = r!.assets.filter((a) => a.kind === 'installer');
+    const native = r!.assets.filter((a) => a.kind === 'native');
+    expect(installers.map((a) => a.name)).toEqual(['postcard-0.4.0.msi']);
+    expect(native.map((a) => a.name)).toEqual(['postcard-windows-amd64.exe']);
+    expect(native[0]!.os).toBe('win');
+    expect(native[0]!.arch).toBe('amd64');
+  });
+
   it('throws on non-2xx responses other than 404', async () => {
     const fetchImpl = vi.fn(async () => new Response('boom', { status: 500 }));
     await expect(fetchLatestRelease(fetchImpl as unknown as typeof fetch)).rejects.toThrow(/500/);
