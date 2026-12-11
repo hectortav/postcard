@@ -6,6 +6,16 @@ All notable changes to postcard are recorded here, newest first. This project fo
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-11
+
+### Fixed
+
+- The landing page filed the Windows native binary as a Windows installer -- it is
+  called `postcard-windows-amd64.exe`, and the installer classifier answers `win`
+  to anything ending in `.exe` -- so the page showed two native binaries instead of
+  three, with the Windows one missing. The native binaries are now recognised
+  first, and all three are offered.
+
 ## [0.4.0] - 2026-12-11
 
 ### Added
