@@ -207,6 +207,14 @@ jobs:
     # installers: the installer is the desktop app, and this is the server on a
     # machine that has no JVM to run it on.
     runs-on: ${{ matrix.os }}
+    # A native image failure must not take the release with it. The installers,
+    # the checksums and the landing page are the release; the native binary is
+    # a fourth artifact, and a red native job would otherwise skip all three --
+    # and the pages job with them, because it needs the publish job.
+    continue-on-error: true
+    # A manual dispatch has no tag to release under, so the binaries it would
+    # build have nowhere to go.
+    if: startsWith(github.ref, 'refs/tags/')
     timeout-minutes: 30
     strategy:
       fail-fast: false
