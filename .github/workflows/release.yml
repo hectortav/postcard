@@ -265,12 +265,24 @@ jobs:
       - name: Name the binary for its platform
         # Two platforms, one file name: the release needs both, and the publisher
         # uploads whatever it finds in the artifact directory.
+        #
+        # The name is read from the machine rather than from the runner label,
+        # because a label is not an architecture. `macos-latest` is arm64 today,
+        # and a name that still claims arm64 when it stops being true hands a user
+        # a binary their CPU cannot run.
         run: |
           cd apps/cli-server/build/native/nativeCompile
-          case "${{ matrix.os }}" in
-            ubuntu-latest) mv postcard postcard-linux-amd64 ;;
-            macos-latest) mv postcard postcard-macos-arm64 ;;
+          case "$(uname -s)" in
+            Darwin) os=macos ;;
+            Linux) os=linux ;;
+            *) echo "::error::Unknown platform $(uname -s)"; exit 1 ;;
           esac
+          case "$(uname -m)" in
+            x86_64) arch=amd64 ;;
+            arm64|aarch64) arch=arm64 ;;
+            *) echo "::error::Unknown architecture $(uname -m)"; exit 1 ;;
+          esac
+          mv postcard "postcard-$os-$arch"
 
       - uses: actions/upload-artifact@v7
         with:
