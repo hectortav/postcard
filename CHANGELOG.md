@@ -6,6 +6,8 @@ All notable changes to postcard are recorded here, newest first. This project fo
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
 ### Added
 
 - The backend builds as a single native binary, for the machines that have no JVM to
@@ -13,6 +15,15 @@ All notable changes to postcard are recorded here, newest first. This project fo
   the tray icon, the dashboard window and the embedded Chromium cannot exist in a
   native image, so the build switches the desktop off and the binary serves the same
   dashboard to a browser.
+- The native binary is built on every push, smoke-tested there -- an image that
+  builds is not an image that runs -- and published with each release as
+  `postcard-linux-amd64` and `postcard-macos-arm64`.
+- The landing page offers those binaries next to the installers, so the release assets
+  are reachable from the site and not only from the Releases page.
+- The native target that 0.2.0 removed, working this time: the dashboard bundle is
+  declared as a resource of the image, the reflection metadata comes from the tracing
+  agent rather than from hand, and the desktop is compiled out of the binary instead
+  of being carried into it and left to fail at run time.
 
 ## [0.2.0] - 2026-12-09
 
