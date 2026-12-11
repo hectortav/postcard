@@ -6,6 +6,14 @@ All notable changes to postcard are recorded here, newest first. This project fo
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
+### Added
+
+- The native binary is built for Windows as well, so all three platforms ship one:
+  `postcard-linux-amd64`, `postcard-macos-arm64` and `postcard-windows-amd64.exe`. It is
+  built, smoke-tested and uploaded the same way the other two are.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
