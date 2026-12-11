@@ -288,6 +288,9 @@ jobs:
         with:
           name: postcard-native-${{ matrix.os }}
           path: apps/cli-server/build/native/nativeCompile/postcard-*
+          # A glob that matches nothing has to fail the job. Without this the
+          # upload is a warning, the artifact is empty, and the job is green.
+          if-no-files-found: error
 
   # Publish the installers as an actual GitHub Release. Without this the workflow only
   # produced run-scoped artifacts: the Releases page stayed empty, and the landing page's
