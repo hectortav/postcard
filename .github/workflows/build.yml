@@ -496,3 +496,6 @@ jobs:
         with:
           name: postcard-native-${{ matrix.os }}
           path: apps/cli-server/build/native/nativeCompile/postcard
+          # A glob that matches nothing has to fail the job. Without this the
+          # upload is a warning, the artifact is empty, and the job is green.
+          if-no-files-found: error
