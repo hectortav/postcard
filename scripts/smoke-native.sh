@@ -54,15 +54,26 @@ echo "smoke-native: listening on $url"
 grep -q "this build has no desktop" "$LOG" \
   || { echo "smoke-native: the binary did not report that it has no desktop" >&2; exit 1; }
 
-# The dashboard, and the stylesheet it pulls in. Both live in the image as
+# The dashboard, and every asset it references. Both live in the image as
 # resources; a missing one is a 404.
 status="$(curl -sS -o "$WORKDIR/index.html" -w '%{http_code}' "$url")"
 [ "$status" = "200" ] || { echo "smoke-native: the dashboard returned $status" >&2; exit 1; }
 grep -q '<div id="root">' "$WORKDIR/index.html" \
   || { echo "smoke-native: the dashboard HTML is not the app" >&2; exit 1; }
 
-status="$(curl -sS -o /dev/null -w '%{http_code}' "$url/assets/stylex.css")"
-[ "$status" = "200" ] || { echo "smoke-native: the stylesheet returned $status" >&2; exit 1; }
+# The asset list is read out of the page that was served rather than hardcoded,
+# because the JavaScript bundle's file name carries a content hash that changes
+# with every build. Checking the hash-free name would check nothing.
+#
+# This is also the check that catches the loss it exists for: an image that lost
+# the JavaScript still serves the HTML and the stylesheet, and the browser renders
+# a blank page -- so the bundle has to be requested, not just the page.
+assets="$(grep -o '/assets/[^"]*' "$WORKDIR/index.html" | sort -u)"
+[ -n "$assets" ] || { echo "smoke-native: the dashboard page references no assets" >&2; exit 1; }
+for src in $assets; do
+  status="$(curl -sS -o /dev/null -w '%{http_code}' "$url$src")"
+  [ "$status" = "200" ] || { echo "smoke-native: $src returned $status" >&2; exit 1; }
+done
 
 # The API. The file list is the one that needs Jackson's reflection metadata.
 session="$(curl -sS "$url/api/session")"
