@@ -460,7 +460,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -486,16 +486,29 @@ jobs:
             gradle-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - name: Build the native image
+        # No shell override: on Windows the runner's default shell resolves
+        # `./gradlew` to gradlew.bat, which is the one that understands the
+        # Windows JAVA_HOME the GraalVM step sets.
         run: cd apps/cli-server && ./gradlew nativeCompile
       - name: Check the binary serves the dashboard and the API
         # An image that builds is not an image that runs. The dashboard bundle is a
         # resource and the file list is reflected over; both are easy to lose in a
         # native image and impossible to notice until a user opens the app.
-        run: ./scripts/smoke-native.sh apps/cli-server/build/native/nativeCompile/postcard
+        #
+        # The binary is `postcard` on unix and `postcard.exe` on Windows.
+        shell: bash
+        run: |
+          binary=apps/cli-server/build/native/nativeCompile/postcard
+          [ -f "$binary.exe" ] && binary="$binary.exe"
+          ./scripts/smoke-native.sh "$binary"
       - uses: actions/upload-artifact@v7
         with:
           name: postcard-native-${{ matrix.os }}
-          path: apps/cli-server/build/native/nativeCompile/postcard
+          # Both names, because native-image writes the extension on Windows and
+          # not on unix.
+          path: |
+            apps/cli-server/build/native/nativeCompile/postcard
+            apps/cli-server/build/native/nativeCompile/postcard.exe
           # A glob that matches nothing has to fail the job. Without this the
           # upload is a warning, the artifact is empty, and the job is green.
           if-no-files-found: error
