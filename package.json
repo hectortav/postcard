@@ -19,9 +19,9 @@
   },
   "devDependencies": {
     "@spotlightjs/spotlight": "^4.11.8",
-    "oxlint": "^1.82.0",
-    "prettier": "^3.9.6",
-    "turbo": "^2.10.12",
+    "oxlint": "^1.98.0",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.17",
     "typescript": "^7.0.2"
   },
   "pnpm": {
